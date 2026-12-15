@@ -30,6 +30,7 @@ export function Trades({ trades }: { trades: ShownTrade[] }) {
     const t = trades.find((x) => location.hash === `#trade-${x.id}`);
     if (t) open(t);
   // Only on arrival: refreshed figures must not reopen a closed drawer.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const head = (key: SortKey, label: string, right = false) => (
     <th scope="col" aria-sort={sort.key === key ? (sort.down ? "descending" : "ascending") : "none"} className={`px-3 py-2 font-medium ${right ? "text-right" : "text-left"}`}>

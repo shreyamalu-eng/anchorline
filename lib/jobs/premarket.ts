@@ -32,11 +32,13 @@ export async function premarket(s: RunState): Promise<void> {
   await sendReport(s, x);
 }
 
+interface ReportRow { id: string; ticker: string; qty: number; position_pct: number; url: string; source: string; reason: string; take_profit: number; stop_loss: number; hold_until: string }
+
 async function sendReport(s: RunState, x: EntryContext) {
   const c = getConfig();
   const [last] = await sql`select max(created_at) as at from emails where classification = 'daily_report' and status = 'sent'`;
   const since = last?.at ? new Date(last.at).toISOString() : hoursAgo(24);
-  const [trades, closed, learned, runs, cost, spy] = await Promise.all([
+  const [tradeRows, closed, learned, runs, cost, spy] = await Promise.all([
     sql`select t.id, t.ticker, t.qty, t.position_pct, t.reason, t.take_profit, t.stop_loss, to_char(t.hold_until, 'YYYY-MM-DD') as hold_until, n.url, n.source
         from trades t join news_items n on n.id = t.news_item_id
         where t.id = any(${s.tradeIds}) or (t.status in ('pending','open','closed') and t.created_at > ${since}) order by t.id`,
@@ -48,7 +50,8 @@ async function sendReport(s: RunState, x: EntryContext) {
     sql`select coalesce(sum(cost_usd), 0)::float as total, coalesce(sum(cost_usd) filter (where created_at > ${since}), 0)::float as recent from llm_calls`,
     spyReturnPct(c.PILOT_START).catch(() => null),
   ]);
-  const row = (t: Record<string, any>): ReportTrade => ({
+  const trades = tradeRows as ReportRow[];
+  const row = (t: ReportRow): ReportTrade => ({
     ticker: t.ticker, qty: t.qty, positionPct: t.position_pct, url: t.url, source: t.source,
     why: /because ([\s\S]*?) Exit:/.exec(t.reason)?.[1]?.replace(/^./, (ch: string) => ch.toUpperCase()) ?? t.reason,
     exit: `$${Number(t.take_profit).toFixed(2)} target, $${Number(t.stop_loss).toFixed(2)} stop, or by ${longDate(t.hold_until)}`,

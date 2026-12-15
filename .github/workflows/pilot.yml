@@ -1,6 +1,7 @@
 name: Pilot jobs
 
 # Times are UTC. IST = UTC + 5:30, New York = UTC - 5 in December.
+# GitHub may start these late or not at all, so cron-job.org asks for the same jobs 10 minutes later.
 # Starts sit just after the news feed's half-hourly update (:01 and :31).
 on:
   schedule:

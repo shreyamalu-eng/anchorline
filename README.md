@@ -256,6 +256,7 @@ On your own computer:
 | `pnpm tsx scripts/kill-switch.ts on` | Stops all new buying from the next run. `off` restores it |
 | `pnpm replay` | Repeats the calibration |
 | `pnpm try-emails` | Runs sample emails through the real AI reader. Sends and saves nothing |
+| `pnpm lint` | Checks the code for common mistakes |
 | `pnpm dev` | Opens the dashboard locally |
 
 ## Known limitations
@@ -279,7 +280,7 @@ On your own computer:
 **Differences from the original brief**
 - Orders stay active until cancelled instead of expiring each day. A day order would leave a holding without a stop-loss overnight.
 - The minimum score is 0.10, not 0.45. The replay showed that 0.45 would never trade.
-- ESLint is not used, because its TypeScript plugin does not support TypeScript 7 yet. Strict type checks and the tests run on every push.
+- ESLint lives in its own `lint` folder, because its TypeScript plugin does not support TypeScript 7 yet. It runs with `pnpm lint`, and on every push with the type checks and tests.
 
 ## Project layout
 
