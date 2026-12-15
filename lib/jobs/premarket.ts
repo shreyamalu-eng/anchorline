@@ -3,27 +3,20 @@ import { getConfig } from "../config";
 import { sql } from "../db";
 import { buildReport, type ReportTrade } from "../email/report";
 import { learn } from "../learning/learn";
-import { getDailyBars } from "../tools/alpaca";
 import { hoursAgo, longDate } from "../time";
-import { addDays, findTrades, loadContext, snapshot, START_EQUITY, type EntryContext } from "./entries";
+import { findTrades, loadContext, snapshot, spyReturnPct, START_EQUITY, type EntryContext } from "./entries";
 import { exitDue } from "./exits";
+import { handleInbox } from "./inbox";
 import { resendFailed, sendAndLog } from "./notify";
 import { reconcile } from "./reconcile";
 import { noteMissedRun } from "./schedule";
 import type { RunState } from "./state";
 
-/** SPY's return since the close before the pilot began, so both sides start from the same moment. */
-export async function spyReturnPct(pilotStart: string): Promise<number | null> {
-  const bars = (await getDailyBars(["SPY"], addDays(pilotStart, -7), hoursAgo(0.4))).SPY ?? [];
-  const base = bars.filter((b) => b.t.slice(0, 10) < pilotStart).at(-1);
-  const last = bars.at(-1);
-  return base && last ? (last.c / base.c - 1) * 100 : null;
-}
-
 export async function premarket(s: RunState): Promise<void> {
   await resendFailed(s);
   await reconcile(s);
   await learn(s);
+  await handleInbox(s); // before anything that depends on the rules
   let x = await loadContext(s, "premarket");
   await noteMissedRun(s, x.calendar);
   await exitDue(s, s.conditions, { calendar: x.calendar, pilotEnd: getConfig().PILOT_END }, { overdueOnly: true });

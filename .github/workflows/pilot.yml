@@ -9,13 +9,15 @@ on:
     - cron: "3 18 * * 1-5"  # intraday 2 23:33 IST
     - cron: "15 20 * * 1-5" # preclose   01:45 IST, 45 minutes before the close
     - cron: "30 21 * * 1-5" # postclose  03:00 IST
+    # Hourly by day so Karthik hears back quickly. Never near a trading job: GitHub keeps only one waiting run.
+    - cron: "20 3-12 * * 1-5" # inbox    08:50 to 17:50 IST
   workflow_dispatch:
     inputs:
       job:
         description: Which job to run
         required: true
         type: choice
-        options: [premarket, intraday, preclose, postclose]
+        options: [premarket, intraday, preclose, postclose, inbox]
       force:
         description: Ignore the once-a-day lock
         type: boolean
@@ -39,6 +41,7 @@ jobs:
         || (github.event.schedule == '33 13 * * 1-5' && 'premarket')
         || (github.event.schedule == '15 20 * * 1-5' && 'preclose')
         || (github.event.schedule == '30 21 * * 1-5' && 'postclose')
+        || (github.event.schedule == '20 3-12 * * 1-5' && 'inbox')
         || 'intraday' }}
       FORCE: ${{ inputs.force && '--force' || '' }}
       # Practice mode unless the repository variable says exactly "false".

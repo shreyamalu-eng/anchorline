@@ -1,6 +1,6 @@
 import type { Conditions } from "../conditions";
 
-export type Job = "premarket" | "intraday" | "preclose" | "postclose";
+export type Job = "premarket" | "intraday" | "preclose" | "postclose" | "inbox";
 
 export interface Decision {
   ticker: string; score: number; decision: "traded" | "simulated" | "skipped" | "failed"; reason: string; headline: string; url: string;

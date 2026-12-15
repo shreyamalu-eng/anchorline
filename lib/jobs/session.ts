@@ -2,6 +2,7 @@ import { getConfig } from "../config";
 import { learn } from "../learning/learn";
 import { findTrades, loadContext, pilotCalendar, snapshot } from "./entries";
 import { cancelStrayBuys, exitDue, isFlat, trimOversized } from "./exits";
+import { handleInbox } from "./inbox";
 import { reconcile } from "./reconcile";
 import { noteMissedRun } from "./schedule";
 import type { RunState } from "./state";
@@ -13,6 +14,7 @@ const exitContext = (calendar: string[]) => ({ calendar, pilotEnd: getConfig().P
 export async function intraday(s: RunState): Promise<void> {
   await reconcile(s);
   await learn(s);
+  await handleInbox(s);
   const calendar = await pilotCalendar();
   await noteMissedRun(s, calendar);
   await exitDue(s, s.conditions, exitContext(calendar), { overdueOnly: true });
@@ -24,6 +26,7 @@ export async function intraday(s: RunState): Promise<void> {
 /** Last hour: sell what has reached its limit. On the final day, sell everything and prove the account is empty. */
 export async function preclose(s: RunState): Promise<void> {
   await reconcile(s);
+  await handleInbox(s);
   const calendar = await pilotCalendar();
   await noteMissedRun(s, calendar);
   await cancelStrayBuys(s);

@@ -1,6 +1,10 @@
 import { sql } from "../db";
 import { getSic } from "../tools/sec";
 
+/** Every sector name used anywhere, so an emailed exclusion can be checked against it. */
+export const SECTORS: readonly string[] = ["aerospace and defence", "healthcare", "technology", "energy", "utilities", "real estate", "financials",
+  "communications and media", "consumer staples", "materials", "consumer discretionary", "industrials and other"];
+
 /** SIC code to a plain sector name. Defence is split out because it is a likely exclusion request. */
 export function sectorFromSic(sic: string | null | undefined): string | null {
   const n = Number(sic);

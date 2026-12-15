@@ -1,9 +1,8 @@
 import { getConfig } from "../config";
 import { sql } from "../db";
 import { getAccount, getPositions } from "../tools/alpaca";
-import { START_EQUITY } from "./entries";
 import { sendAndLog } from "./notify";
-import { spyReturnPct } from "./premarket";
+import { spyReturnPct, START_EQUITY } from "./entries";
 import type { RunState } from "./state";
 
 export interface Finished { ticker: string; returnPct: number; excessPct: number | null; pnl: number; exitReason: string; eventType: string; positionPct: number; hasLink: boolean }

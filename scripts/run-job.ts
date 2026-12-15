@@ -3,6 +3,7 @@ import { conditionsSchema } from "../lib/conditions";
 import { getConfig } from "../lib/config";
 import { sql } from "../lib/db";
 import { sendAlerts } from "../lib/jobs/notify";
+import { handleInbox } from "../lib/jobs/inbox";
 import { premarket } from "../lib/jobs/premarket";
 import { intraday, postclose, preclose } from "../lib/jobs/session";
 import type { Job, RunState } from "../lib/jobs/state";
@@ -12,7 +13,7 @@ import { nyDate } from "../lib/time";
 /** Usage: pnpm job <job> [--force]. --force ignores the once-a-day lock; order ids still prevent duplicates. */
 config({ path: ".env.local", quiet: true });
 const c = getConfig();
-const JOBS: Record<Job, (s: RunState) => Promise<void>> = { premarket, intraday, preclose, postclose };
+const JOBS: Record<Job, (s: RunState) => Promise<void>> = { premarket, intraday, preclose, postclose, inbox: handleInbox };
 const job = process.argv[2] as Job;
 const run = JOBS[job];
 if (!run) throw new Error(`unknown job "${job}"; available: ${Object.keys(JOBS).join(", ")}`);
@@ -31,7 +32,8 @@ if ((job === "intraday" || job === "preclose") && !clock.is_open && !c.DRY_RUN) 
 }
 const ny = new Date(clock.timestamp).toLocaleTimeString("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit" });
 // Split between the 11:00 and 13:00 New York runs, so a delayed start still counts as the right one.
-const slot = job === "intraday" && ny >= "12:45" ? 2 : 1;
+// The inbox check runs hourly by day, so its slot is the hour.
+const slot = job === "inbox" ? new Date(clock.timestamp).getUTCHours() : job === "intraday" && ny >= "12:45" ? 2 : 1;
 
 const [cond] = await sql`select version, params_json from conditions order by version desc limit 1`;
 if (!cond) throw new Error("no conditions found; run pnpm migrate");

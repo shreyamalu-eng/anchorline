@@ -32,6 +32,21 @@ export async function resendFailed(s: RunState): Promise<void> {
   }
 }
 
+/** Sends replies that are waiting, in the sender's thread. Run before and after handling mail, so a crash only delays one. */
+export async function flushReplies(s: RunState): Promise<void> {
+  const rows = await sql`select id, to_addr, subject, body, html, in_reply_to from emails
+    where direction = 'out' and classification = 'reply' and status in ('queued','failed') and created_at > now() - interval '24 hours' order by id`;
+  for (const r of rows) {
+    try {
+      const id = await sendEmail({ to: r.to_addr, subject: r.subject, text: r.body, html: r.html, inReplyTo: r.in_reply_to, references: [r.in_reply_to], headers: { "Auto-Submitted": "auto-replied" } });
+      await sql`update emails set status = 'sent', message_id = ${id} where id = ${r.id}`;
+    } catch (err) {
+      await sql`update emails set status = 'failed' where id = ${r.id}`;
+      s.errors.push((err as Error).message);
+    }
+  }
+}
+
 const paragraph = (lines: string[]) => lines.map((l) => `<p>${l.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</p>`).join("");
 
 /** Karthik is told at once only when a person must act. Technical failures go to the operator. */

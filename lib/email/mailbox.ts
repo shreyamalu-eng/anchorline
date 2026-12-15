@@ -3,7 +3,7 @@ import { createTransport } from "nodemailer";
 import { getConfig } from "../config";
 import { ApiError, withRetry } from "../tools/retry";
 
-export interface OutgoingEmail { to: string; subject: string; html: string; text: string; inReplyTo?: string; references?: string[] }
+export interface OutgoingEmail { to: string; subject: string; html: string; text: string; inReplyTo?: string; references?: string[]; headers?: Record<string, string> }
 
 /**
  * Sends one email from the pilot address. Use for reports, replies and alerts. Not for anything a third party

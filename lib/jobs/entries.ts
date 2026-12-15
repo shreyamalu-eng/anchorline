@@ -21,6 +21,14 @@ export const pilotCalendar = async () => {
   return (await getCalendar(c.PILOT_START, addDays(c.PILOT_END, 14))).map((d) => d.date);
 };
 
+/** SPY's return since the close before the pilot began, so both sides start from the same moment. */
+export async function spyReturnPct(pilotStart: string): Promise<number | null> {
+  const bars = (await getDailyBars(["SPY"], addDays(pilotStart, -7), hoursAgo(0.4))).SPY ?? [];
+  const base = bars.filter((b) => b.t.slice(0, 10) < pilotStart).at(-1);
+  const last = bars.at(-1);
+  return base && last ? (last.c / base.c - 1) * 100 : null;
+}
+
 export interface EntryContext {
   account: Account; positions: Position[]; calendar: string[]; heldTickers: string[]; completed: number; dayNumber: number; minScore: number;
   risk: Omit<RiskState, "held" | "newThisRun">;

@@ -19,6 +19,7 @@ vi.mock("../lib/db", () => {
   };
   return { sql };
 });
+vi.mock("../lib/config", () => ({ getConfig: () => ({ GMAIL_ADDRESS: "pilot@x.test" }) }));
 vi.mock("../lib/tools/alpaca", () => ({ getPositions: async () => [], getOrders: async () => h.orders, getPriceAt: async () => h.spy.shift() ?? null }));
 
 const { reconcile } = await import("../lib/jobs/reconcile");
@@ -71,4 +72,19 @@ it("follows one trade from a lost reply, to open, to closed, to learned exactly 
   expect(await rows("select why from trust_history order by id")).toEqual([
     { why: "prnewswire.com trust 0.50 → 0.40 after the ACME trade lagged SPY by 3.0%." },
     { why: "major contract trust 0.50 → 0.40 after the ACME trade lagged SPY by 3.0%." }]);
+});
+
+it("saves an emailed rule change, its log entry and its reply together, and only once", async () => {
+  const { save } = await import("../lib/jobs/inbox");
+  const { DEFAULT_CONDITIONS } = await import("../lib/conditions");
+  const s = { runId: "00000000-0000-0000-0000-000000000001", conditionsVersion: 1, conditions: DEFAULT_CONDITIONS, actions: [] } as unknown as RunState;
+  const mail = { messageId: "<k1>", from: "head@firm.test", fromName: "", subject: "Change", text: "max 5%", references: [], authResults: [], automatic: false };
+  const next = { ...DEFAULT_CONDITIONS, max_position_pct: 5 };
+  await save(s, mail, { classification: "condition_change", reply: { blocks: [], summary: "max 5%" }, next });
+  expect(s.conditionsVersion).toBe(2);
+  expect(s.conditions.max_position_pct).toBe(5);
+  await expect(save(s, mail, { classification: "condition_change", reply: { blocks: [], summary: "again" }, next })).rejects.toThrow();
+  expect(await rows("select version, (params_json->>'max_position_pct')::int as cap, changed_by from conditions where version > 1")).toEqual([{ version: 2, cap: 5, changed_by: "head@firm.test" }]);
+  expect(await rows("select direction, classification, status, in_reply_to from emails order by id")).toEqual([
+    { direction: "in", classification: "condition_change", status: "processed", in_reply_to: null }, { direction: "out", classification: "reply", status: "queued", in_reply_to: "<k1>" }]);
 });
