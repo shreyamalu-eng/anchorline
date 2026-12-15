@@ -20,9 +20,11 @@ describe("scoring", () => {
     [ext({ event_type: "other" }), 1, 2, /not allowed/],
     [ext({ already_priced_in: true }), 1, 2, /priced in/],
     [ext(), 1, 8.1, /already up/],
-    [ext(), 1, null, /no price/],
+    [ext(), 1, null, /has not traded/],
     [ext(), 0.44, 2, /below the minimum/],
   ])("skips with a reason (%#)", (e, value, move, expected) => expect(skipReason(e, value, move, D)).toMatch(expected));
+  it("wants a pre-market move as confirmation", () =>
+    expect(skipReason(ext(), 1, 0.2, D, { minMovePct: 0.5 })).toMatch(/not confirmed/));
   it("passes a good story", () => expect(skipReason(ext(), 0.45, 8, D)).toBeNull());
 });
 

@@ -21,13 +21,16 @@ export function score(e: Extraction, source: Trust, eventType: Trust, ageHours: 
 }
 
 /** Why this story should not be traded, or null if it passes. Every reason is stored and shown. */
-export function skipReason(e: Extraction, value: number, movePct: number | null, c: Conditions, minScore = c.min_score): string | null {
+export function skipReason(
+  e: Extraction, value: number, movePct: number | null, c: Conditions, { minScore = c.min_score, minMovePct = -Infinity } = {},
+): string | null {
   if (e.direction !== "bullish") return `${e.direction} news (long-only)`;
   if (e.event_type === "merger_target_cash_deal") return "cash-deal target: upside is capped";
   if (!c.allowed_event_types.includes(e.event_type)) return `event type ${e.event_type} is not allowed`;
   if (e.already_priced_in) return "already priced in";
-  if (movePct === null) return "no price move available";
+  if (movePct === null) return "has not traded today, so the market has not confirmed the news";
   if (movePct > c.max_gap_pct) return `already up ${movePct.toFixed(1)}% (limit ${c.max_gap_pct}%)`;
+  if (movePct < minMovePct) return `moved ${movePct.toFixed(1)}%, so the market has not confirmed the news (needs +${minMovePct}%)`;
   if (value < minScore) return `score ${value.toFixed(2)} is below the minimum ${minScore.toFixed(2)}`;
   return null;
 }

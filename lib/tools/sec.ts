@@ -73,3 +73,23 @@ export async function getSic(cik: number) {
   const url = `https://data.sec.gov/submissions/CIK${String(cik).padStart(10, "0")}.json`;
   return withRetry(() => requestJson("sec.submissions", url, submissionsSchema, { headers: headers() }), { retries: 3 });
 }
+
+/** Picks the press release (EX-99.x) if attached, else the 8-K itself. Exported for tests. */
+export function pickDocument(indexHtml: string): string | null {
+  const rows = [...indexHtml.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].flatMap(([, row = ""]) => {
+    const href = row.match(/href="(?:\/ix\?doc=)?(\/Archives\/[^"]+\.html?)"/i)?.[1];
+    const type = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)][3]?.[1]?.trim() ?? "";
+    return href ? [{ href, type }] : [];
+  });
+  return (rows.find((r) => /^EX-99/i.test(r.type)) ?? rows.find((r) => r.type.startsWith("8-K")))?.href ?? null;
+}
+
+/** The filing's main text as HTML, or null if it has none. Costs two requests, so filter filings first. */
+export async function getFilingHtml(filingUrl: string): Promise<string | null> {
+  const get = async (url: string) => {
+    await throttle();
+    return withRetry(async () => (await request("sec.document", url, { headers: headers(), timeoutMs: 20_000 })).text(), { retries: 3 });
+  };
+  const doc = pickDocument(await get(filingUrl));
+  return doc && get(`https://www.sec.gov${doc}`);
+}

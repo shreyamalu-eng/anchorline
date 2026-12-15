@@ -34,7 +34,7 @@ await check("alpaca positions/orders", async () => ({ positions: (await alpaca.g
 await check("alpaca unknown order is null", () => alpaca.findOrder("anc-does-not-exist"));
 await check("alpaca assets", async () => ({ active: (await alpaca.getActiveAssets()).length }));
 await check("alpaca portfolio history", async () => ({ points: (await alpaca.getPortfolioHistory()).equity.length }));
-await check("alpaca snapshots (IEX)", async () => {
+await check("alpaca snapshots (delayed SIP)", async () => {
   const s = (await alpaca.getSnapshots(["SPY", "AAPL"])).AAPL;
   return { aapl: s?.latestTrade?.p, at: s?.latestTrade?.t, prevClose: s?.prevDailyBar?.c };
 });

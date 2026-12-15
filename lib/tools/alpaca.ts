@@ -188,14 +188,15 @@ const snapshotSchema = z.object({
 export type Snapshot = z.infer<typeof snapshotSchema>;
 
 /**
- * Latest price and daily bars per ticker. The free plan returns IEX only, a small share of total volume, so
- * use getDailyBars (SIP) for dollar-volume checks. Tickers with no data are absent from the result.
+ * Latest price and daily bars per ticker, full market, 15 minutes delayed (the free plan's real-time feed is IEX
+ * only: no pre-market trades and a sliver of the volume). Use for filters, confirmation and sizing; riskCheck
+ * adds a price buffer for the delay. Tickers with no data are absent from the result.
  */
 export async function getSnapshots(tickers: readonly string[]): Promise<Record<string, Snapshot>> {
   const out: Record<string, Snapshot> = {};
   for (let i = 0; i < tickers.length; i += 100) {
     const symbols = tickers.slice(i, i + 100).join(",");
-    const r = await readData("alpaca.snapshots", "/v2/stocks/snapshots", z.record(z.string(), snapshotSchema.nullable()), { symbols, feed: "iex" });
+    const r = await readData("alpaca.snapshots", "/v2/stocks/snapshots", z.record(z.string(), snapshotSchema.nullable()), { symbols, feed: "delayed_sip" });
     for (const [k, v] of Object.entries(r)) if (v) out[k] = v;
   }
   return out;
