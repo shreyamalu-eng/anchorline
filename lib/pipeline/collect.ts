@@ -12,6 +12,8 @@ export interface Quote {
   price: number; prevClose: number;
   /** Move since the previous close, or null when the stock has not traded today. */
   movePct: number | null;
+  /** Today's session so far, or null before the open. */
+  today: { open: number; volume: number } | null;
 }
 
 const MIN_PRICE = 5;
@@ -29,9 +31,10 @@ const FILING_ITEMS = new Set(["1.01", "2.01", "2.02", "7.01", "8.01"]);
 export function quoteFrom(s: Snapshot | undefined, today: string): (Quote & { dollarVolume: number }) | null {
   const prev = [s?.dailyBar, s?.prevDailyBar].find((b) => b && nyDate(b.t) < today);
   if (!s?.latestTrade || !prev) return null;
+  const session = s.dailyBar && nyDate(s.dailyBar.t) === today ? s.dailyBar : null;
   const tradedToday = nyDate(s.latestTrade.t) === today;
   return {
-    price: s.latestTrade.p, prevClose: prev.c, dollarVolume: prev.c * prev.v,
+    price: s.latestTrade.p, prevClose: prev.c, dollarVolume: prev.c * prev.v, today: session && { open: session.o, volume: session.v },
     movePct: tradedToday ? (s.latestTrade.p / prev.c - 1) * 100 : null,
   };
 }

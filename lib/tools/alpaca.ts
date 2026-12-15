@@ -222,3 +222,30 @@ export async function getDailyBars(tickers: readonly string[], start: string, en
   }
   return out;
 }
+
+/**
+ * Puts a profit target and stop-loss on shares we already hold (one-cancels-other). Use only after a trim,
+ * which has to cancel the original bracket. Never for new positions. Returns the target order with the stop
+ * as its leg. If this throws, the caller must sell the shares: they are unprotected.
+ */
+export async function protectPosition(o: { ticker: string; qty: number; takeProfit: number; stopLoss: number; clientOrderId: string }): Promise<Order> {
+  if (getConfig().DRY_RUN) throw new Error("protectPosition called while DRY_RUN is true");
+  const lookup = async () => {
+    const existing = await findOrder(o.clientOrderId);
+    return existing && { value: existing };
+  };
+  const body = {
+    symbol: o.ticker, qty: String(o.qty), side: "sell", type: "limit", time_in_force: "gtc", order_class: "oco", client_order_id: o.clientOrderId,
+    take_profit: { limit_price: o.takeProfit.toFixed(2) }, stop_loss: { stop_price: o.stopLoss.toFixed(2) },
+  };
+  return withRetry(() => trading("alpaca.protect_position", "/v2/orders", orderSchema, undefined, { method: "POST", body }), { retries: 2, beforeRetry: lookup });
+}
+
+/** Close of the one-minute bar at a moment in time, or null if unavailable (needs data at least 15 minutes old). */
+export async function getPriceAt(ticker: string, at: string): Promise<number | null> {
+  const t = Date.parse(at);
+  if (Date.now() - t < 17 * 60_000) return null;
+  const r = await readData("alpaca.price_at", "/v2/stocks/bars", barsSchema, {
+    symbols: ticker, timeframe: "1Min", start: new Date(t - 30 * 60_000).toISOString(), end: new Date(t + 60_000).toISOString(), limit: 100, feed: "sip" });
+  return r.bars?.[ticker]?.at(-1)?.c ?? null;
+}

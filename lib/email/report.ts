@@ -10,11 +10,15 @@ export interface ReportData {
   equity: number; dayPnl: number; totalReturnPct: number; spyReturnPct: number | null; cashPct: number;
   completed: number; openPositions: number;
   newTrades: ReportTrade[];
+  /** Opened by the intraday runs since the last report. */
+  earlierTrades: ReportTrade[];
+  /** Sales, trims and notes from runs since the last report. */
+  otherActivity: string[];
   closed: ClosedTrade[];
   trustChanges: string[];
   rulesSummary: string;
   minScore: number;
-  costToDateUsd: number; usdInr: number;
+  costRecentUsd: number; costToDateUsd: number; usdInr: number;
   dashboardUrl?: string;
 }
 
@@ -47,23 +51,25 @@ export function buildReport(r: ReportData): { subject: string; html: string; tex
     ["Completed trades", `${r.completed} of 20`],
     ["Open positions", String(r.openPositions)],
   ];
+  const line = (t: ReportTrade) => ({ text: `${t.ticker}: ${t.qty} shares, ${t.positionPct.toFixed(1)}% of portfolio. ${t.why} Exit: ${t.exit}.`, link: { label: `Read the news (${t.source})`, url: t.url } });
   const failed = s.decisions.filter((d) => d.decision === "failed");
   const sections: { title: string; lines: { text: string; link?: { label: string; url: string } }[] }[] = [
     {
       title: r.practice ? "Trades it would have placed" : "New trades for tonight's open",
-      lines: n ? r.newTrades.map((t) => ({ text: `${t.ticker}: ${t.qty} shares, ${t.positionPct.toFixed(1)}% of portfolio. ${t.why} Exit: ${t.exit}.`, link: { label: `Read the news (${t.source})`, url: t.url } }))
-        : [{ text: `No trades. ${quietDay(s, r.minScore)}` }],
+      lines: n ? r.newTrades.map(line) : [{ text: `No trades. ${quietDay(s, r.minScore)}` }],
     },
+    ...(r.earlierTrades.length ? [{ title: "Bought during the last session", lines: r.earlierTrades.map(line) }] : []),
     {
       title: "Trades closed since the last report",
       lines: r.closed.length ? r.closed.map((c) => ({
         text: `${c.ticker}: ${money(c.pnl)} (${pct(c.returnPct)}${c.excessPct === null ? "" : `, ${pct(c.excessPct)} vs SPY`}). It ${EXIT[c.exitReason] ?? c.exitReason}.`, link: { label: "Original news", url: c.url } }))
         : [{ text: "None." }],
     },
+    ...(r.otherActivity.length ? [{ title: "Other activity", lines: r.otherActivity.map((text) => ({ text })) }] : []),
     { title: "What the system learned", lines: (r.trustChanges.length ? r.trustChanges : ["No change. Trust in each source is updated when a trade closes."]).map((text) => ({ text })) },
     { title: "Rules in force", lines: [{ text: r.rulesSummary }] },
     ...(s.notes.length || failed.length ? [{ title: "Please note", lines: [...s.notes.map((text) => ({ text })), ...failed.map((f) => ({ text: `${f.ticker}: ${f.reason}.` }))] }] : []),
-    { title: "Running cost", lines: [{ text: `AI cost this run ${usd(s.costUsd, r.usdInr)}; to date ${usd(r.costToDateUsd, r.usdInr)}. Hosting $0 (free tiers).` }] },
+    { title: "Running cost", lines: [{ text: `AI cost since the last report ${usd(r.costRecentUsd, r.usdInr)}; to date ${usd(r.costToDateUsd, r.usdInr)}. Hosting $0 (free tiers).` }] },
   ];
   const footer = "Paper trading only. Not investment advice.";
   const banner = r.practice ? "Practice run. No orders were sent." : null;

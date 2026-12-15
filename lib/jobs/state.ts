@@ -24,6 +24,11 @@ export interface RunState {
   /** Plain-language problems that belong in the report, e.g. a source that was down. */
   notes: string[];
   errors: string[];
+  /** Sales and cancellations made by this run. */
+  actions: string[];
+  /** A position that must be sold by hand. Emailed at once. */
+  urgent: string[];
+  learned: number;
   llmCalls: number;
   costUsd: number;
 }

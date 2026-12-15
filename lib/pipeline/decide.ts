@@ -42,6 +42,8 @@ export interface DecideInput {
   items: readonly NewsItem[]; labels: ReadonlyMap<number, Extracted>; quotes: ReadonlyMap<string, Quote>; cikByTicker: ReadonlyMap<string, number>;
   risk: Omit<RiskState, "held" | "newThisRun">; heldTickers: readonly string[];
   calendar: readonly string[]; slot: EntrySlot; minScore: number; minMovePct: number;
+  /** Extra market check for intraday entries. Returns a reason to skip, or null. */
+  confirm?: (ticker: string, q: Quote) => Promise<string | null>;
 }
 
 /** Scores, filters, risk-checks and places (or simulates) trades. Every story gets a recorded outcome. */
@@ -88,6 +90,9 @@ export async function decide(s: RunState, d: DecideInput): Promise<void> {
       : skipReason(best.e, value, quote?.movePct ?? null, s.conditions, { minScore: d.minScore, minMovePct: d.minMovePct })
       ?? (hasConflict(ticker, scored) ? "serious negative news about the same company" : null);
     if (why || !quote) { await skip(why ?? "no price data"); continue; }
+
+    const unconfirmed = await d.confirm?.(ticker, quote);
+    if (unconfirmed) { await skip(unconfirmed); continue; }
 
     const sector = sectors.get(ticker) ?? null;
     const risk = riskCheck({ ticker, sector, price: quote.price, score: value },

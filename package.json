@@ -14,7 +14,8 @@
     "test": "vitest run",
     "migrate": "tsx scripts/migrate.ts",
     "check-env": "tsx scripts/check-env.ts",
-    "job": "tsx scripts/run-job.ts"
+    "job": "tsx scripts/run-job.ts",
+    "push-secrets": "tsx scripts/push-secrets.ts"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",
@@ -30,6 +31,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/mailparser": "^3.10.0",
     "@types/node": "^26.6.12",

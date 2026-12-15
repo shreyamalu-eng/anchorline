@@ -30,7 +30,7 @@ export function skipReason(
   if (e.already_priced_in) return "already priced in";
   if (movePct === null) return "has not traded today, so the market has not confirmed the news";
   if (movePct > c.max_gap_pct) return `already up ${movePct.toFixed(1)}% (limit ${c.max_gap_pct}%)`;
-  if (movePct < minMovePct) return `moved ${movePct.toFixed(1)}%, so the market has not confirmed the news (needs +${minMovePct}%)`;
+  if (movePct < minMovePct) return `moved ${movePct.toFixed(1)}%, so the market has not confirmed the news (needs ${minMovePct > 0 ? `+${minMovePct}%` : "a rise"})`;
   if (value < minScore) return `score ${value.toFixed(2)} is below the minimum ${minScore.toFixed(2)}`;
   return null;
 }

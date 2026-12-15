@@ -1,0 +1,74 @@
+name: Pilot jobs
+
+# Times are UTC. IST = UTC + 5:30, New York = UTC - 5 in December.
+# Starts sit just after the news feed's half-hourly update (:01 and :31).
+on:
+  schedule:
+    - cron: "33 13 * * 1-5" # premarket  19:03 IST, 57 minutes before the open
+    - cron: "3 16 * * 1-5"  # intraday 1 21:33 IST
+    - cron: "3 18 * * 1-5"  # intraday 2 23:33 IST
+    - cron: "15 20 * * 1-5" # preclose   01:45 IST, 45 minutes before the close
+    - cron: "30 21 * * 1-5" # postclose  03:00 IST
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Which job to run
+        required: true
+        type: choice
+        options: [premarket, intraday, preclose, postclose]
+      force:
+        description: Ignore the once-a-day lock
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One job at a time: two runs must never size trades from the same cash.
+concurrency:
+  group: pilot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      JOB: >-
+        ${{ inputs.job
+        || (github.event.schedule == '33 13 * * 1-5' && 'premarket')
+        || (github.event.schedule == '15 20 * * 1-5' && 'preclose')
+        || (github.event.schedule == '30 21 * * 1-5' && 'postclose')
+        || 'intraday' }}
+      FORCE: ${{ inputs.force && '--force' || '' }}
+      # Practice mode unless the repository variable says exactly "false".
+      DRY_RUN: ${{ vars.DRY_RUN || 'true' }}
+      ALPACA_BASE_URL: https://paper-api.alpaca.markets
+      ALPACA_DATA_URL: https://data.alpaca.markets
+      ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+      GEMINI_PRICE_IN_PER_M: ${{ secrets.GEMINI_PRICE_IN_PER_M }}
+      GEMINI_PRICE_OUT_PER_M: ${{ secrets.GEMINI_PRICE_OUT_PER_M }}
+      USD_INR: ${{ secrets.USD_INR }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+      GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+      REPORT_TO: ${{ secrets.REPORT_TO }}
+      AUTHORIZED_SENDERS: ${{ secrets.AUTHORIZED_SENDERS }}
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+      PILOT_START: ${{ secrets.PILOT_START }}
+      PILOT_END: ${{ secrets.PILOT_END }}
+      DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm job "$JOB" $FORCE
