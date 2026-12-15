@@ -25,6 +25,8 @@ const EXIT: Record<string, string> = { take_profit: "hit its profit target", sto
 
 /** Why nothing was bought, from recorded counts and the best rejected idea. */
 export function quietDay(s: RunState, minScore: number): string {
+  // Stopped before any news was read: "scanned 0 articles" would hide the real reason.
+  if (s.counts.fetched + s.counts.filings === 0 && s.notes.length) return s.notes.join(" ");
   const ideas = s.decisions.filter((d) => d.decision === "skipped").sort((a, b) => b.score - a.score);
   const scanned = `Scanned ${s.counts.fetched} news articles and ${s.counts.filings} SEC filings; ${s.counts.analysed} were about tradeable US stocks and were analysed.`;
   const top = ideas[0];
