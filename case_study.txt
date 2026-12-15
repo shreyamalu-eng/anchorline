@@ -1,0 +1,62 @@
+AI with Mihirr Sose
+Term 2 Build: Anchorline Capital
+
+The News-Driven Pilot at Anchorline Capital
+Anchorline Capital is a family office in Coimbatore that manages the savings of 14 families. The
+investment head, Karthik, wants to know whether an AI system can help the firm trade US
+stocks. The firm has set aside a practice portfolio for the experiment: $100,000 of pretend
+money in a free paper-trading account with Alpaca, a US broker. Prices are real, but nothing is
+real money.
+Today an analyst spends two hours before every US market open reading company
+announcements, regulator filings and economic news, and then decides what to buy or sell. The
+committee that oversees the family office has agreed to a pilot on one condition: the system
+must work on its own, without the analyst, for the whole pilot.
+The owner, Mr Anand, has a simple view. He wants the system to read the news and put
+everything into whatever looks hottest that day. Karthik disagrees. A pilot like this is only useful if
+the committee can see why each trade was made, and the committee's biggest fear is a single
+bad decision that wipes out the portfolio. So the pilot has rules of its own, set out below.
+The pilot
+The goal of the pilot is to grow the initial $100,000 by as much as possible. It runs on every US
+trading day in the test window, from 14 to 18 December 2026. The US market opens at about 8
+pm Indian time and closes at about 2:30 am. Nobody at Anchorline will be awake or available to
+press a button, so the system must run entirely on its own.
+Every position must be opened because of a specific news event, and sold within three trading
+days. No single stock may be more than 10% of the portfolio, and the account must never run
+out of cash. The committee needs at least 20 completed trades by the end of the pilot before it
+can judge anything, but it has also said that a trade without a good reason is worse than no
+trade, so a quiet day can pass without one. Every trade needs a written reason that someone
+can check later, including the news it came from.
+The system chooses which public news and filings to follow, and how far to trust each source.
+After a trade closes, Karthik wants the system to learn from what happened, so that a source
+that keeps leading it wrong counts for less over time.
+The pilot is also a test of how the system behaves when conditions change. During the window,
+Karthik will email the system with a change to the pilot's conditions. The system is expected to
+follow it from then on. Other emails may also arrive during the week.
+What Anchorline expects to see
+Each evening before the US market opens, Karthik expects a short email report on what the
+system bought or sold, why, and what happened to earlier trades. On a quiet day he still expects
+to hear that nothing was done, and why.
+The live system must also have a dashboard that shows the trades and the portfolio's progress,
+for three kinds of users. Karthik wants the full picture: every trade, its reason, and the cost of
+running the system each day. Each of the 14 client families has a point of contact who should
+see a view of their own family's share of the portfolio, and one view for the family is enough as a
+representative dashboard. Mr Anand wants a summary of how the portfolio is doing overall.
+What you submit and how it is assessed
+Trading practice: You will need a paper-trading account. Paper trading means placing pretend
+trades at real market prices, with no real money involved, which lets you test a trading system
+safely. Alpaca, a US broker, gives anyone a free paper-only account with $100,000: sign up at
+alpaca.markets and choose the paper account. Its API keys let your system place and read
+trades, and its documentation is at docs.alpaca.markets. Use only the paper account. Do not
+open or use a live trading account, and do not connect any real money to this build.
+Email: Your system sends its daily reports to squad_1@pg27.mesaschool.co, and the changes
+to the pilot's conditions will come from the same address.
+Submission: Submission deadline: 13th December 2026 - EoD. You submit two links: the live
+system, with its dashboard, and your GitHub repository. You also share the key pair for your
+paper account with us, in the form we will send you, along with the email address your system
+sends from and reads. The account holds no real money, and we will use it only to read your
+orders, positions and fills.
+Assessment: We will assess your system by what it actually does during the test window. We
+will read the records in your paper account, follow the news links behind your trades, read the
+emails your system sends, and send our own emails during the week as Karthik. A link that
+does not open scores zero.
+This is a learning exercise. Nothing in it is investment advice.

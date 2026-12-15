@@ -1,0 +1,15 @@
+.env*
+!.env.example
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+/screenshots/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+
+# Course decks are not ours to republish
+/docs/*.pdf
