@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { quoteFrom } from "../lib/pipeline/collect";
-import { groupStories, hasConflict, type Scored } from "../lib/pipeline/decide";
+import { groupStories, hasConflict, requireSecondReading, type Scored } from "../lib/pipeline/decide";
 import { headlineMatch, htmlToText, isNoise, mentionsCompany, sourceFromUrl } from "../lib/pipeline/sources";
 import { sectorFromSic } from "../lib/pipeline/sectors";
 import { PRIOR } from "../lib/learning/trust";
@@ -70,4 +70,35 @@ describe("stories", () => {
     expect(hasConflict("ACME", [mk({ direction: "bearish" })])).toBe(true);
     expect(hasConflict("ACME", [mk({ direction: "bearish", materiality: 2 }), mk({ ticker: "OTHER", direction: "bearish" })])).toBe(false);
   });
+});
+
+describe("second reading", () => {
+  const story = (id: number, value = 0.5) => groupStories([{
+    item: { id, ticker: `T${id}`, source: "a.com", url: "https://a.com", headline: "h", summary: "", excerpt: "", publishedAt: new Date().toISOString() },
+    e: { id, about_this_company: true, event_type: "major_contract", direction: "bullish", materiality: 4, surprise: 3, already_priced_in: false, confidence: 1, one_sentence_thesis: "", key_fact: "" },
+    value, source: PRIOR, event: PRIOR }])[0]!;
+  const again = (x: ReturnType<typeof story>, o: object = {}) => [x.best.item.id, { ...x.best.e, ...o }] as const;
+
+  it("refuses a story the second reading calls neutral or a different event", async () => {
+    const xs = [story(1), story(2), story(3)];
+    const r = await requireSecondReading([...xs], () => true, async () => new Map([again(xs[0]!, { direction: "neutral" }), again(xs[1]!, { event_type: "buyback" }), again(xs[2]!)]));
+    expect([...r.keys()].map((s) => s.ticker)).toEqual(["T1", "T2"]);
+  });
+  it("keeps the lower score and re-sorts", async () => {
+    const [a, b] = [story(1, 0.48), story(2, 0.4)];
+    const xs = [a, b];
+    await requireSecondReading(xs, () => true, async () => new Map([again(a, { materiality: 2 }), again(b)]));
+    expect(xs.map((s) => s.ticker)).toEqual(["T2", "T1"]);
+    expect(a.value).toBeCloseTo(0.24, 2);
+    expect(b.value).toBeCloseTo(0.4);
+  });
+  it("buys nothing when the second reading fails", async () => {
+    const xs = [story(1)];
+    expect((await requireSecondReading(xs, () => true, async () => null)).get(xs[0]!)).toMatch(/not available/);
+  });
+});
+
+it("matches company names as whole words", () => {
+  expect(mentionsCompany("TAL Education Group", "PetroTal announces its 2027 budget")).toBe(false);
+  expect(mentionsCompany("AstraZeneca PLC", "AstraZeneca's deal for Rhythm")).toBe(true);
 });

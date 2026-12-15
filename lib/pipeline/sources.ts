@@ -24,7 +24,8 @@ const GENERIC = new Set(["the", "inc", "corp", "corporation", "company", "group"
 export function mentionsCompany(assetName: string, text: string): boolean {
   const words = plain(assetName).split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
   const key = words.find((w) => !GENERIC.has(w)) ?? words[0];
-  return !!key && plain(text).includes(key);
+  // Whole words only: "PetroTal" is not TAL, and "GoldMining" is not GOLD.
+  return !!key && plain(text).split(/[^a-z0-9]+/).includes(key);
 }
 
 export function htmlToText(html: string): string {

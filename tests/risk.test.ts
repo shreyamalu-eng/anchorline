@@ -35,7 +35,7 @@ describe("position cap", () => {
     expect(reason(cand({ price: 9_600 }), state())).toMatch(/one share/);
   });
   it("scales size from 5% to 8% with the score", () => {
-    expect(sizePct(0.45, D)).toBeCloseTo(5);
+    expect(sizePct(D.min_score, D)).toBeCloseTo(5);
     expect(sizePct(0.9, D)).toBeCloseTo(8);
     expect(sizePct(2.25, D)).toBeCloseTo(8);
   });
@@ -48,7 +48,7 @@ describe("position cap", () => {
 describe("cash", () => {
   it("keeps the cash floor", () => {
     expect(reason(cand(), state({ cash: 14_000 }))).toMatch(/below the floor/);
-    expect(reason(cand(), state({ cash: 17_000 }))).toBe("OK");
+    expect(reason(cand(), state({ cash: 19_000 }))).toBe("OK");
   });
   it("counts queued buys that Alpaca's cash does not show yet", () => {
     expect(reason(cand(), state({ cash: 30_000, pendingBuyNotional: 20_000 }))).toMatch(/below the floor/);

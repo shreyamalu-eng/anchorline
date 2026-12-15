@@ -167,7 +167,7 @@ export type AlpacaNews = z.infer<typeof newsSchema>["news"][number];
  * News articles between two ISO timestamps, newest first, up to maxPages x 50. Use for both live runs and
  * replay. Article text is untrusted: only ever pass it to the model as data.
  */
-export async function getNews(start: string, end: string, maxPages = 20): Promise<AlpacaNews[]> {
+export async function getNews(start: string, end: string, maxPages = 60): Promise<AlpacaNews[]> {
   const out: AlpacaNews[] = [];
   let page_token: string | undefined;
   for (let i = 0; i < maxPages; i++) {
@@ -208,13 +208,16 @@ const barsSchema = z.object({ bars: z.record(z.string(), z.array(bar)).nullish()
  * Daily bars with full-market (SIP) volume. Use for liquidity, SPY comparison and replay. `end` must be at
  * least 15 minutes old on the free plan. Returns ticker -> bars, oldest first.
  */
-export async function getDailyBars(tickers: readonly string[], start: string, end: string): Promise<Record<string, Bar[]>> {
+export const getDailyBars = (tickers: readonly string[], start: string, end: string) => getBars(tickers, "1Day", start, end);
+
+/** As getDailyBars, for any bar size. Minute bars include pre-market and after-hours trading. */
+export async function getBars(tickers: readonly string[], timeframe: "1Day" | "15Min", start: string, end: string): Promise<Record<string, Bar[]>> {
   const out: Record<string, Bar[]> = {};
   for (let i = 0; i < tickers.length; i += 100) {
     let page_token: string | undefined;
     for (let page = 0; page < 20; page++) {
       const r = await readData("alpaca.bars", "/v2/stocks/bars", barsSchema,
-        { symbols: tickers.slice(i, i + 100).join(","), timeframe: "1Day", start, end, limit: 10_000, adjustment: "split", feed: "sip", page_token });
+        { symbols: tickers.slice(i, i + 100).join(","), timeframe, start, end, limit: 10_000, adjustment: "split", feed: "sip", page_token });
       for (const [k, v] of Object.entries(r.bars ?? {})) (out[k] ??= []).push(...v);
       if (!r.next_page_token) break;
       page_token = r.next_page_token;

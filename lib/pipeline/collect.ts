@@ -1,7 +1,7 @@
 import { sql } from "../db";
 import { drop, type RunState } from "../jobs/state";
 import { hoursAgo, nyDate } from "../time";
-import { getActiveAssets, getNews, getSnapshots, type Asset, type Snapshot } from "../tools/alpaca";
+import { getActiveAssets, getNews, getSnapshots, type AlpacaNews, type Asset, type Snapshot } from "../tools/alpaca";
 import { getFilingHtml, getRecent8Ks, getTickerMap } from "../tools/sec";
 import { htmlToText, isNoise, mentionsCompany, sourceFromUrl, TRADEABLE_SOURCES } from "./sources";
 
@@ -39,7 +39,30 @@ export function quoteFrom(s: Snapshot | undefined, today: string): (Quote & { do
   };
 }
 
-type Draft = Omit<NewsItem, "id"> & { externalId: string; filingUrl?: string };
+export type Draft = Omit<NewsItem, "id"> & { externalId: string; filingUrl?: string };
+
+export const listedStocks = (assets: readonly Asset[]) =>
+  new Map(assets.filter((a) => a.tradable && EXCHANGES.has(a.exchange)).map((a) => [a.symbol, a]));
+
+/** Keeps articles about a listed stock, from a chosen source, that really name the company. */
+export function articleDrafts(news: readonly AlpacaNews[], listed: ReadonlyMap<string, Asset>, onDrop: (why: string) => void): Draft[] {
+  return news.flatMap((n) => {
+    const no = (why: string) => { onDrop(why); return []; };
+    const ticker = n.symbols[0];
+    const asset = ticker && listed.get(ticker);
+    if (!n.url || !asset) return no("not a tradeable US stock");
+    const source = sourceFromUrl(n.url);
+    if (!TRADEABLE_SOURCES.has(source)) return no("source not on our chosen list");
+    if (isNoise(n.headline)) return no("routine notice");
+    const text = htmlToText(n.content ?? "");
+    if (!mentionsCompany(asset.name ?? "", `${n.headline} ${n.summary ?? ""} ${text}`)) return no("ticker does not match the company named");
+    return [{ externalId: String(n.id), ticker, source, url: n.url, headline: n.headline, summary: n.summary ?? "", excerpt: text.slice(0, EXCERPT_CHARS), publishedAt: n.created_at }];
+  });
+}
+
+/** Why a stock is unsuitable whatever the news, or null. */
+export const unsuitable = (price: number, dollarVolume: number) =>
+  price < MIN_PRICE ? "price under $5" : dollarVolume < MIN_DOLLAR_VOLUME ? "too thinly traded" : null;
 
 async function save(items: Draft[]): Promise<NewsItem[]> {
   if (items.length === 0) return [];
@@ -66,22 +89,11 @@ export async function collect(s: RunState, windowHours: number, maxItems: number
   s.counts.fetched = news.length;
   s.counts.filings = filings.length;
 
-  const listed = new Map<string, Asset>(assets.filter((a) => a.tradable && EXCHANGES.has(a.exchange)).map((a) => [a.symbol, a]));
+  const listed = listedStocks(assets);
   const cikByTicker = new Map<string, number>();
   for (const [cik, tickers] of cikMap) for (const t of tickers) cikByTicker.set(t.replace("-", "."), cik);
 
-  const drafts: Draft[] = [];
-  for (const n of news) {
-    const ticker = n.symbols[0];
-    const asset = ticker && listed.get(ticker);
-    if (!n.url || !asset) { drop(s, "not a tradeable US stock"); continue; }
-    const source = sourceFromUrl(n.url);
-    if (!TRADEABLE_SOURCES.has(source)) { drop(s, "source not on our chosen list"); continue; }
-    if (isNoise(n.headline)) { drop(s, "routine notice"); continue; }
-    const text = htmlToText(n.content ?? "");
-    if (!mentionsCompany(asset.name ?? "", `${n.headline} ${n.summary ?? ""} ${text}`)) { drop(s, "ticker does not match the company named"); continue; }
-    drafts.push({ externalId: String(n.id), ticker, source, url: n.url, headline: n.headline, summary: n.summary ?? "", excerpt: text.slice(0, EXCERPT_CHARS), publishedAt: n.created_at });
-  }
+  const drafts = articleDrafts(news, listed, (why) => drop(s, why));
   for (const f of filings) {
     const ticker = cikMap.get(f.cik)?.[0]?.replace("-", ".");
     if (!ticker || !listed.has(ticker)) { drop(s, "not a tradeable US stock"); continue; }
@@ -95,8 +107,8 @@ export async function collect(s: RunState, windowHours: number, maxItems: number
   let eligible = drafts.filter((d) => {
     const q = quoteFrom(snapshots[d.ticker], s.today);
     if (!q) { drop(s, "no price data"); return false; }
-    if (q.price < MIN_PRICE) { drop(s, "price under $5"); return false; }
-    if (q.dollarVolume < MIN_DOLLAR_VOLUME) { drop(s, "too thinly traded"); return false; }
+    const bad = unsuitable(q.price, q.dollarVolume);
+    if (bad) { drop(s, bad); return false; }
     if (s.conditions.excluded_tickers.includes(d.ticker)) { drop(s, "excluded by the conditions"); return false; }
     quotes.set(d.ticker, q);
     return true;

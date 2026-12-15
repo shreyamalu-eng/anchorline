@@ -10,7 +10,7 @@ import { hoursAgo } from "../time";
 import type { RunState } from "./state";
 
 export const START_EQUITY = 100_000;
-const MAX_ITEMS = 210; // 14 batches, leaving one model call spare under the cap of 15
+const MAX_ITEMS = 195; // 13 batches; under the cap of 15 that leaves one call for the second reading and one spare
 const MIN_RELATIVE_VOLUME = 1.5;
 const SESSION_MINUTES = 390;
 
@@ -78,12 +78,14 @@ export async function findTrades(s: RunState, x: EntryContext, o: { windowHours:
   const { items, quotes, cikByTicker } = await collect(s, o.windowHours, MAX_ITEMS);
   const labels = await extract(s, items);
   if (!labels) return;
+  s.counts.analysed = labels.size;
   const confirm = x.risk.slot === "premarket" ? undefined : async (ticker: string, q: Quote) => {
     const past = ((await getDailyBars([ticker], addDays(s.today, -35), hoursAgo(0.4)))[ticker] ?? []).filter((b) => b.t.slice(0, 10) < s.today).slice(-20);
     const avg = past.length ? past.reduce((n, b) => n + b.v, 0) / past.length : null;
     return intradayConfirmation(q, avg, SESSION_MINUTES - x.risk.minutesToClose);
   };
-  await decide(s, { items, labels, quotes, cikByTicker, risk: x.risk, heldTickers: x.heldTickers, calendar: x.calendar, slot: x.risk.slot, minScore: x.minScore, minMovePct: o.minMovePct, confirm });
+  await decide(s, { items, labels, quotes, cikByTicker, risk: x.risk, heldTickers: x.heldTickers, calendar: x.calendar, slot: x.risk.slot, minScore: x.minScore, minMovePct: o.minMovePct, confirm,
+    reread: (again) => extract(s, again) });
 }
 
 export async function snapshot(s: RunState): Promise<void> {

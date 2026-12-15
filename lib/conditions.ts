@@ -47,8 +47,8 @@ export const DEFAULT_CONDITIONS: Conditions = {
   max_hold_trading_days: 3,
   tp_pct: 6,
   sl_pct: 4,
-  min_score: 0.45, // provisional until replay calibration (Phase 2B)
-  min_score_floor: 0.4,
+  min_score: 0.1, // from docs/calibration.md: about 4 trades a day before 8-K filings
+  min_score_floor: 0.08,
   max_gap_pct: 8,
   max_open_positions: 10,
   max_new_per_run: 4,

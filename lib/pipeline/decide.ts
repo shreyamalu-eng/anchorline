@@ -7,7 +7,7 @@ import { holdUntil } from "../risk/hold";
 import { placeBracketOrder } from "../tools/alpaca";
 import { verifyLink, type LinkCheck } from "../tools/links";
 import type { NewsItem, Quote } from "./collect";
-import type { Extracted } from "./extract";
+import { BATCH, type Extracted } from "./extract";
 import { clientOrderId } from "./ids";
 import { writeReason } from "./reason";
 import { freshnessDecay, score, skipReason } from "./score";
@@ -38,10 +38,38 @@ export function groupStories(scored: readonly Scored[]): Story[] {
 export const hasConflict = (ticker: string, scored: readonly Scored[]) =>
   scored.some((s) => s.item.ticker === ticker && s.e.about_this_company && s.e.direction === "bearish" && s.e.materiality >= 3 && s.e.confidence >= 0.5);
 
+const ageHours = (n: NewsItem) => (Date.now() - Date.parse(n.publishedAt)) / 3_600_000;
+
+/**
+ * The AI reader contradicts itself on about 3 in 10 good-news stories, so nothing is bought on one reading.
+ * Keeps the lower-scoring reading of each story and re-sorts. Returns the stories that must be skipped, with why.
+ */
+export async function requireSecondReading(stories: Story[], passes: (s: Story) => boolean, reread: DecideInput["reread"]): Promise<Map<Story, string>> {
+  const refused = new Map<Story, string>();
+  const passing = stories.filter(passes);
+  const chosen = passing.slice(0, BATCH);
+  for (const s of passing.slice(BATCH)) refused.set(s, `not among the ${BATCH} strongest stories checked twice`);
+  // Weakest first: a different order from the first reading, so the answers are not simply repeated.
+  const again = chosen.length ? await reread(chosen.map((s) => s.best.item).reverse()) : null;
+  for (const s of chosen) {
+    const e = again?.get(s.best.item.id);
+    if (!e) { refused.set(s, "the second AI reading was not available"); continue; }
+    if (!e.about_this_company || e.direction !== "bullish" || e.event_type !== s.eventType) { refused.set(s, "a second AI reading did not agree with the first"); continue; }
+    const value = score(e, s.best.source, s.best.event, ageHours(s.best.item));
+    if (value >= s.best.value) continue;
+    s.value *= value / s.best.value;
+    Object.assign(s.best, { e, value });
+  }
+  stories.sort((a, b) => b.value - a.value);
+  return refused;
+}
+
 export interface DecideInput {
   items: readonly NewsItem[]; labels: ReadonlyMap<number, Extracted>; quotes: ReadonlyMap<string, Quote>; cikByTicker: ReadonlyMap<string, number>;
   risk: Omit<RiskState, "held" | "newThisRun">; heldTickers: readonly string[];
   calendar: readonly string[]; slot: EntrySlot; minScore: number; minMovePct: number;
+  /** Labels the chosen stories a second time, in different company. Null means the reader failed. */
+  reread: (items: readonly NewsItem[]) => Promise<ReadonlyMap<number, Extracted> | null>;
   /** Extra market check for intraday entries. Returns a reason to skip, or null. */
   confirm?: (ticker: string, q: Quote) => Promise<string | null>;
 }
@@ -58,8 +86,7 @@ export async function decide(s: RunState, d: DecideInput): Promise<void> {
     if (!e) return [];
     const source = bySource.get(item.source) ?? PRIOR;
     const event = byEvent.get(e.event_type) ?? PRIOR;
-    const age = (Date.now() - Date.parse(item.publishedAt)) / 3_600_000;
-    return [{ item, e, source, event, value: score(e, source, event, age) }];
+    return [{ item, e, source, event, value: score(e, source, event, ageHours(item)) }];
   });
 
   const record = async (m: Scored, decision: "traded" | "simulated" | "skipped" | "failed", reason: string | null, value = m.value) => {
@@ -74,6 +101,10 @@ export async function decide(s: RunState, d: DecideInput): Promise<void> {
   const stories = groupStories(scored);
   const sectors = await getSectors([...new Set([...stories.filter((x) => x.value >= d.minScore).map((x) => x.ticker), ...d.heldTickers])], d.cikByTicker);
   const held = d.heldTickers.map((ticker) => ({ ticker, sector: sectors.get(ticker) ?? null }));
+  const whyNot = ({ best, value, ticker }: Story) => !best.e.about_this_company ? "not mainly about this company"
+    : skipReason(best.e, value, d.quotes.get(ticker)?.movePct ?? null, s.conditions, { minScore: d.minScore, minMovePct: d.minMovePct })
+    ?? (hasConflict(ticker, scored) ? "serious negative news about the same company" : null);
+  const refused = await requireSecondReading(stories, (x) => !whyNot(x), d.reread);
   let pendingBuyNotional = d.risk.pendingBuyNotional;
   let newThisRun = 0;
 
@@ -86,9 +117,7 @@ export async function decide(s: RunState, d: DecideInput): Promise<void> {
       for (const m of story.members) if (m !== cited) await record(m, "skipped", "same story as another report, counted once");
     };
 
-    const why = !best.e.about_this_company ? "not mainly about this company"
-      : skipReason(best.e, value, quote?.movePct ?? null, s.conditions, { minScore: d.minScore, minMovePct: d.minMovePct })
-      ?? (hasConflict(ticker, scored) ? "serious negative news about the same company" : null);
+    const why = refused.get(story) ?? whyNot(story);
     if (why || !quote) { await skip(why ?? "no price data"); continue; }
 
     const unconfirmed = await d.confirm?.(ticker, quote);

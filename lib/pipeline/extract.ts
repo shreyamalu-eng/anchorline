@@ -2,10 +2,10 @@ import { z } from "zod";
 import { EVENT_TYPES } from "../conditions";
 import { sql } from "../db";
 import type { RunState } from "../jobs/state";
-import { generateJson } from "../tools/gemini";
+import { generateJson, type LlmUsage } from "../tools/gemini";
 import type { NewsItem } from "./collect";
 
-const BATCH = 15;
+export const BATCH = 15;
 export const MAX_LLM_CALLS = 15;
 
 const itemSchema = z.object({
@@ -33,6 +33,15 @@ key_fact must come from the text word for word or as a close paraphrase. Never i
 // Stops article text from closing our tag and posing as something else.
 const safe = (s: string) => s.replace(/[<>]/g, " ");
 
+/** Labels one batch. Entries the model invented or repeated under an unknown id are ignored. */
+export async function readBatch(today: string, batch: readonly NewsItem[], onUsage: (u: LlmUsage, ok: boolean) => void): Promise<Map<number, Extracted>> {
+  const content = `Today is ${today}.\n` + batch.map((n) =>
+    `<news_item id="${n.id}" ticker="${n.ticker}" published="${n.publishedAt}">\n${safe(n.headline)}\n${safe(n.summary)}\n${safe(n.excerpt)}\n</news_item>`).join("\n");
+  const res = await generateJson({ instructions: INSTRUCTIONS, content, schema, onUsage });
+  const wanted = new Set(batch.map((n) => n.id));
+  return new Map(res.items.filter((e) => wanted.has(e.id)).map((e) => [e.id, e]));
+}
+
 /**
  * Labels every item, 15 per call. Returns null if any batch still fails after retries: the caller must then
  * place no trades, because the missing labels could include bad news about a stock it is about to buy.
@@ -42,18 +51,15 @@ export async function extract(s: RunState, items: readonly NewsItem[]): Promise<
   for (let i = 0; i < items.length; i += BATCH) {
     if (s.llmCalls >= MAX_LLM_CALLS) { s.notes.push("Reached the model-call limit, so the remaining news was not analysed."); break; }
     const batch = items.slice(i, i + BATCH);
-    const content = `Today is ${s.today}.\n` + batch.map((n) =>
-      `<news_item id="${n.id}" ticker="${n.ticker}" published="${n.publishedAt}">\n${safe(n.headline)}\n${safe(n.summary)}\n${safe(n.excerpt)}\n</news_item>`).join("\n");
     const calls: Promise<unknown>[] = [];
     try {
-      const res = await generateJson({ instructions: INSTRUCTIONS, content, schema, onUsage: (u, ok) => {
+      const labels = await readBatch(s.today, batch, (u, ok) => {
         s.llmCalls++;
         s.costUsd += u.costUsd;
         calls.push(sql`insert into llm_calls (run_id, purpose, model, tokens_in, tokens_out, cost_usd, latency_ms, ok)
           values (${s.runId}, 'extract', ${u.model}, ${u.tokensIn}, ${u.tokensOut}, ${u.costUsd}, ${u.latencyMs}, ${ok})`);
-      } });
-      const wanted = new Set(batch.map((n) => n.id));
-      for (const e of res.items) if (wanted.has(e.id)) out.set(e.id, e);
+      });
+      for (const [id, e] of labels) out.set(id, e);
     } catch (err) {
       s.errors.push((err as Error).message);
       s.notes.push("The AI reader failed after retries, so no new trades were opened this run.");
@@ -62,6 +68,5 @@ export async function extract(s: RunState, items: readonly NewsItem[]): Promise<
       await Promise.allSettled(calls);
     }
   }
-  s.counts.analysed = out.size;
   return out;
 }

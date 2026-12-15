@@ -21,22 +21,23 @@ describe("scoring", () => {
     [ext({ already_priced_in: true }), 1, 2, /priced in/],
     [ext(), 1, 8.1, /already up/],
     [ext(), 1, null, /has not traded/],
-    [ext(), 0.44, 2, /below the minimum/],
+    [ext(), D.min_score - 0.01, 2, /below the minimum/],
   ])("skips with a reason (%#)", (e, value, move, expected) => expect(skipReason(e, value, move, D)).toMatch(expected));
   it("wants a pre-market move as confirmation", () =>
     expect(skipReason(ext(), 1, 0.2, D, { minMovePct: 0.5 })).toMatch(/not confirmed/));
-  it("passes a good story", () => expect(skipReason(ext(), 0.45, 8, D)).toBeNull());
+  it("passes a good story", () => expect(skipReason(ext(), D.min_score, 8, D)).toBeNull());
 });
 
 describe("pacing", () => {
   it("relaxes one notch only when behind from day 3, never below the floor", () => {
-    expect(pacedMinScore(D, 0, 2)).toBe(0.45);
-    expect(pacedMinScore(D, 7, 3)).toBeCloseTo(0.4);
-    expect(pacedMinScore(D, 8, 3)).toBe(0.45);
-    expect(pacedMinScore({ ...D, min_score_floor: 0.43 }, 0, 5)).toBe(0.43);
+    const c = { ...D, min_score: 0.45, min_score_floor: 0.4 };
+    expect(pacedMinScore(c, 0, 2)).toBe(0.45);
+    expect(pacedMinScore(c, 7, 3)).toBeCloseTo(0.4);
+    expect(pacedMinScore(c, 8, 3)).toBe(0.45);
+    expect(pacedMinScore({ ...c, min_score_floor: 0.43 }, 0, 5)).toBe(0.43);
   });
   it("never raises the bar when the floor sits above it", () =>
-    expect(pacedMinScore({ ...D, min_score: 0.3 }, 0, 4)).toBe(0.3));
+    expect(pacedMinScore({ ...D, min_score: 0.3, min_score_floor: 0.4 }, 0, 4)).toBe(0.3));
 });
 
 describe("trust", () => {

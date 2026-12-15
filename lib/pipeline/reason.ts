@@ -31,7 +31,7 @@ export function writeReason(r: ReasonInput): string {
     `Buy ${r.qty} shares of ${r.ticker} (${r.positionPct.toFixed(1)}% of the portfolio) because ${shortReason(r)}${move} Exit: $${r.takeProfit.toFixed(2)} target (+${r.conditions.tp_pct}%), $${r.stopLoss.toFixed(2)} stop (-${r.conditions.sl_pct}%), or by the close on ${day(r.holdUntil)}.`,
     `News: "${r.headline}" (${r.source}, published ${ist(r.publishedAt)})\n${r.url}\nLink checked ${ist(r.linkCheckedAt)}: ${r.linkNote}.`,
     ...(r.corroboration.length ? [`Also reported by: ${r.corroboration.map((c) => `${c.source} (${c.url})`).join(", ")}`] : []),
-    `Score ${r.score.toFixed(2)} (minimum ${r.minScore.toFixed(2)}): materiality ${r.materiality}/5, surprise ${r.surprise}/5, confidence ${r.confidence.toFixed(2)}, freshness ${r.freshness.toFixed(2)}, trust in ${r.source} ${trustValue(r.sourceTrust).toFixed(2)}, trust in this event type ${trustValue(r.eventTrust).toFixed(2)}.`,
+    `Score ${r.score.toFixed(2)} (minimum ${r.minScore.toFixed(2)}): materiality ${r.materiality}/5, surprise ${r.surprise}/5, confidence ${r.confidence.toFixed(2)}, freshness ${r.freshness.toFixed(2)}, trust in ${r.source} ${trustValue(r.sourceTrust).toFixed(2)}, trust in this event type ${trustValue(r.eventTrust).toFixed(2)}. Two separate AI readings agreed; the lower score is used.`,
     `Rules: version ${r.conditionsVersion}. Maximum ${r.conditions.max_position_pct}% per stock, cash at least ${r.conditions.cash_floor_pct}%, sold within ${r.conditions.max_hold_trading_days} trading days. All passed.`,
     `AI reader's view (not used as a fact): ${r.thesis}`,
   ].join("\n\n");

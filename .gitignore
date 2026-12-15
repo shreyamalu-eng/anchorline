@@ -13,3 +13,6 @@ next-env.d.ts
 
 # Course decks are not ours to republish
 /docs/*.pdf
+
+# Replay downloads (article text is not ours to republish)
+.replay/

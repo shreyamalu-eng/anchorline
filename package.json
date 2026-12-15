@@ -15,6 +15,7 @@
     "migrate": "tsx scripts/migrate.ts",
     "check-env": "tsx scripts/check-env.ts",
     "job": "tsx scripts/run-job.ts",
+    "replay": "tsx scripts/replay.ts",
     "push-secrets": "tsx scripts/push-secrets.ts"
   },
   "dependencies": {
