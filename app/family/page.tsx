@@ -19,7 +19,7 @@ export default async function Family({ searchParams }: { searchParams: Promise<{
     <>
       <BrokerNotice p={p} />
       <div className="flex flex-wrap items-end justify-between gap-6">
-        <div><h1 className="text-3xl font-semibold tracking-tight">{family.name}</h1><AsOf p={p} /></div>
+        <div><h1 className="display text-4xl font-semibold">{family.name}</h1><AsOf p={p} /></div>
         <form action="/family" className="flex items-end gap-2">
           <div><label htmlFor="family" className="block text-sm text-muted">Choose a family</label>
             <select key={family.id} id="family" name="f" defaultValue={family.id} className="mt-1 min-h-11 rounded-md border border-muted bg-surface px-3">{p.families.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
@@ -30,7 +30,7 @@ export default async function Family({ searchParams }: { searchParams: Promise<{
       {p.illustrative && <p className="mt-5 max-w-prose text-sm text-muted">Illustrative allocation: no real family list was supplied, so the portfolio is split equally between {p.families.length} example families.</p>}
 
       <p className="mt-10 text-sm text-muted">Worth now</p>
-      <p className="text-5xl font-semibold tracking-tight sm:text-6xl">{usd(h.value)}</p>
+      <p className="display text-6xl font-semibold sm:text-7xl">{usd(h.value)}</p>
       <p className="mt-3 max-w-prose text-lg">{familySentence(h.gain)}</p>
       <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-7 md:grid-cols-4">
         <Stat label="Gain or loss" value={signedUsd(h.gain)} help={pct(h.gainPct)} className={tone(h.gainPct)} />

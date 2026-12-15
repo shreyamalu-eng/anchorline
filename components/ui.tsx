@@ -32,7 +32,7 @@ export const Tag = ({ children, tone = "plain" }: { children: ReactNode; tone?: 
   <span className={`inline-block whitespace-nowrap rounded px-2 py-0.5 text-xs font-medium ${TONES[tone]}`}>{children}</span>;
 
 export function Outcome({ ok }: { ok: boolean | null }) {
-  return ok === null ? <Tag tone="caution">? Not checked</Tag> : ok ? <Tag tone="sea">✓ Within</Tag> : <Tag tone="bad">✕ Broken</Tag>;
+  return ok === null ? <Tag tone="caution">? Not checked</Tag> : ok ? <Tag tone="sea">✓ Within</Tag> : <Tag tone="caution">✕ Broken</Tag>;
 }
 
 /**
@@ -47,7 +47,7 @@ function Line({ value, limit, max, kind }: NonNullable<Check["gauge"]>) {
     <div aria-hidden className="relative mt-2 h-5">
       <div className="absolute inset-x-0 top-1.5 h-2 rounded-full bg-line/60" />
       <div className="absolute top-1.5 h-2 bg-[repeating-linear-gradient(135deg,#b9c6d1_0_2px,transparent_2px_6px)]" style={outside} />
-      <div className={`absolute left-0 top-1.5 h-2 rounded-full ${broken ? "bg-loss" : "bg-sea"}`} style={{ width: at(value) }} />
+      <div className={`absolute left-0 top-1.5 h-2 rounded-full ${broken ? "bg-caution" : "bg-sea"}`} style={{ width: at(value) }} />
       <div className="absolute top-0 h-5 w-0.5 bg-ink" style={{ left: at(limit) }} />
     </div>
   );

@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { TradeRow } from "../lib/dashboard/data";
 import { eventName, EXIT_LABEL, minutes, pct, signedUsd, tone, usd } from "../lib/dashboard/format";
 import { ist, longDate } from "../lib/time";
@@ -25,6 +25,12 @@ export function Trades({ trades }: { trades: ShownTrade[] }) {
       .toSorted((a, b) => { const [x, y] = [value(a), value(b)]; return (x < y ? -1 : x > y ? 1 : 0) * (sort.down ? -1 : 1); });
   }, [trades, show, sort]);
   const open = (t: ShownTrade) => { setChosen(t); dialog.current?.showModal(); };
+  // A line on the home page links straight to its trade.
+  useEffect(() => {
+    const t = trades.find((x) => location.hash === `#trade-${x.id}`);
+    if (t) open(t);
+  // Only on arrival: refreshed figures must not reopen a closed drawer.
+  }, []);
   const head = (key: SortKey, label: string, right = false) => (
     <th scope="col" aria-sort={sort.key === key ? (sort.down ? "descending" : "ascending") : "none"} className={`px-3 py-2 font-medium ${right ? "text-right" : "text-left"}`}>
       <button onClick={() => setSort((s) => ({ key, down: s.key === key ? !s.down : key !== "ticker" }))} className="min-h-6 hover:text-ink">{label} <span aria-hidden>{sort.key === key ? (sort.down ? "↓" : "↑") : "↕"}</span></button>

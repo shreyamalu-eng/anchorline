@@ -27,10 +27,10 @@ export default async function Owner() {
   return (
     <>
       <BrokerNotice p={p} />
-      <h1 className="text-3xl font-semibold tracking-tight">Owner summary for Mr Anand</h1>
+      <h1 className="display text-4xl font-semibold">Owner summary for Mr Anand</h1>
       <AsOf p={p} />
       <p className="mt-10 text-sm text-muted">Portfolio value</p>
-      <p className="text-5xl font-semibold tracking-tight sm:text-7xl">{usd(p.equity, 0)}</p>
+      <p className="display text-6xl font-semibold sm:text-8xl">{usd(p.equity, 0)}</p>
       <p className="mt-5 max-w-[65ch] text-lg leading-relaxed">{ownerSummary(p, START)}</p>
       <dl className="mt-9 grid grid-cols-2 gap-x-6 gap-y-7 md:grid-cols-3">
         <Stat label="Total return" value={pct(p.totalReturnPct)} help="From $100,000" className={tone(p.totalReturnPct)} />

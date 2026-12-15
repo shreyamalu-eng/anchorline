@@ -16,3 +16,6 @@ next-env.d.ts
 
 # Replay downloads (article text is not ours to republish)
 .replay/
+
+# Written by the Next.js dev server
+AGENTS.md

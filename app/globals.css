@@ -12,6 +12,10 @@
   --color-sea: #0078a3;
   --color-sea-deep: #07506e;
   --color-sea-wash: #e4f1f7;
+  /* On the dark field only. */
+  --color-sea-light: #5fc0e4;
+  --color-gain-light: #7fdcaa;
+  --color-loss-light: #ffa79e;
   --color-market: #b7791f;
   --color-gain: #14713f;
   --color-loss: #b42a2a;
@@ -33,6 +37,8 @@
 }
 
 @layer components {
+  /* Inter's own display cut, for the large sizes. */
+  .display { font-variation-settings: "opsz" 32; letter-spacing: -0.028em; line-height: 1.02; font-variant-numeric: normal; }
   .link { color: var(--color-sea-deep); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   .link:hover { text-decoration-thickness: 2px; }
   .card { background: var(--color-surface); border-radius: var(--radius-card); border: 1px solid var(--color-line); }
@@ -40,5 +46,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   dialog[open] { animation: rise 160ms ease-out; }
+  .week-line { animation: run-out 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; transform-origin: left; }
+  @keyframes run-out { from { transform: scaleX(0); } }
   @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 }

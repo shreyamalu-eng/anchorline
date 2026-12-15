@@ -33,7 +33,7 @@ export interface Pilot {
   latestChange: RuleVersion | null; emails: EmailRow[]; runs: RunRow[]; health: JobHealth[]; next: { label: string; at: string } | null;
   sources: TrustRow[]; events: TrustRow[]; trustLog: { at: string; why: string }[];
   costDays: { day: string; usd: number; calls: number; tokens: number }[]; costTotalUsd: number; costTodayUsd: number; usdInr: number;
-  killSwitch: boolean; checks: Check[]; points: Point[]; pilotStart: string; pilotEnd: string; liveSince: string | null;
+  killSwitch: boolean; checks: Check[]; points: Point[]; pilotStart: string; pilotEnd: string; tradingDays: string[]; liveSince: string | null;
   families: { id: number; name: string; sharePct: number }[]; illustrative: boolean;
 }
 
@@ -130,9 +130,17 @@ async function load(): Promise<Pilot> {
     costDays: cost.map((d) => ({ day: d.day, usd: d.usd, calls: d.calls, tokens: d.tokens })), costTotalUsd: cost.reduce((n, d) => n + d.usd, 0), costTodayUsd: tokens.get(istDay(now))?.usd ?? 0, usdInr: c.USD_INR,
     killSwitch: settings.find((s) => s.key === "kill_switch")?.value !== false,
     checks: complianceChecks({ account, marginOff: settingsAtBroker && settingsAtBroker.max_margin_multiplier === "1" && settingsAtBroker.no_shorting, positions, trades: tradeRows, rules, calendar, today, pilotEnd: c.PILOT_END }),
-    points: points.sort((a, b) => a.at - b.at), pilotStart: c.PILOT_START, pilotEnd: c.PILOT_END, liveSince,
+    points: points.sort((a, b) => a.at - b.at), pilotStart: c.PILOT_START, pilotEnd: c.PILOT_END, tradingDays: pilotDays(calendar, c.PILOT_START, c.PILOT_END), liveSince,
     families: families.map((f) => ({ id: f.id, name: f.name, sharePct: Number(f.share_pct) })), illustrative: settings.find((s) => s.key === "families_illustrative")?.value !== false,
   };
+}
+
+/** The broker's calendar, or plain weekdays if it could not be read. */
+function pilotDays(calendar: readonly string[], start: string, end: string): string[] {
+  if (calendar.length) return calendar.filter((d) => d >= start && d <= end);
+  const out: string[] = [];
+  for (let t = Date.parse(start); t <= Date.parse(end); t += 86_400_000) if (![0, 6].includes(new Date(t).getUTCDay())) out.push(new Date(t).toISOString().slice(0, 10));
+  return out;
 }
 
 const trustRows = (rows: Record<string, unknown>[]): TrustRow[] =>
