@@ -3,7 +3,7 @@ import { CostChart, ReturnChart } from "../../components/charts";
 import { Table } from "../../components/Table";
 import { Tabs } from "../../components/Tabs";
 import { Trades } from "../../components/Trades";
-import { AsOf, BrokerNotice, Card, Checks, Empty, Stat, Tag } from "../../components/ui";
+import { AsOf, BrokerNotice, Card, Checks, Empty, Stat, Tag, RulesNotice } from "../../components/ui";
 import { getPilot, TARGET_TRADES, type IdeaRow, type Pilot, type TrustRow } from "../../lib/dashboard/data";
 import { eventName, pct, signedUsd, tone, usd } from "../../lib/dashboard/format";
 import { gapText, ruleLines } from "../../lib/dashboard/words";
@@ -59,7 +59,7 @@ export default async function Karthik() {
 
   return (
     <>
-      <BrokerNotice p={p} />
+      <BrokerNotice p={p} /><RulesNotice change={p.latestChange} />
       <h1 className="display text-4xl font-semibold">Investment head</h1>
       <AsOf p={p} />
       {p.killSwitch && <p role="status" className="mt-5 rounded-md bg-caution-wash px-4 py-3 text-sm font-medium text-caution">The emergency stop is on. No new stocks will be bought; current holdings are still sold on time.</p>}

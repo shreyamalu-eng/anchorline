@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ValueChart } from "../../components/charts";
-import { AsOf, BrokerNotice, Card, Stat } from "../../components/ui";
+import { AsOf, BrokerNotice, Card, Stat, RulesNotice } from "../../components/ui";
 import { getPilot, START } from "../../lib/dashboard/data";
 import { pct, signedUsd, tone, usd } from "../../lib/dashboard/format";
 import { familyHolding, familySentence } from "../../lib/dashboard/words";
@@ -17,7 +17,7 @@ export default async function Family({ searchParams }: { searchParams: Promise<{
   const rows = p.points.map((x) => ({ at: x.at, value: h.start * (1 + x.pilot / 100) }));
   return (
     <>
-      <BrokerNotice p={p} />
+      <BrokerNotice p={p} /><RulesNotice change={p.latestChange} />
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div><h1 className="display text-4xl font-semibold">{family.name}</h1><AsOf p={p} /></div>
         <form action="/family" className="flex items-end gap-2">

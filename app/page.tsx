@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BrokerNotice } from "../components/ui";
+import { BrokerNotice, RulesNotice } from "../components/ui";
 import { WeekBoard } from "../components/WeekBoard";
 import { getPilot, TARGET_TRADES } from "../lib/dashboard/data";
 import { pct, usd } from "../lib/dashboard/format";
@@ -30,7 +30,7 @@ export default async function Home() {
         <p className="mb-10 mt-4 text-sm text-white/75">Figures from {ist(p.loadedAt)}.</p>
         <WeekBoard p={p} />
       </div>
-      <div className="mt-8"><BrokerNotice p={p} /></div>
+      <div className="mt-8"><BrokerNotice p={p} /><RulesNotice change={p.latestChange} /></div>
       <ul className="grid gap-4 md:grid-cols-3">
         {views.map((v) => (
           <li key={v.href} className="card relative flex flex-col p-6 transition-colors hover:border-sea">

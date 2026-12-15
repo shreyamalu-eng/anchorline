@@ -81,3 +81,8 @@ export const AsOf = ({ p }: { p: Pilot }) => (
 export const BrokerNotice = ({ p }: { p: Pilot }) => p.brokerOk ? null : (
   <p role="status" className="mb-6 rounded-md bg-caution-wash px-4 py-3 text-sm text-caution">The broker is not answering right now. Money figures below are from the last saved record and may be out of date.</p>
 );
+
+/** Stays up for the rest of the pilot once the investment head changes a rule, so nobody reads old limits into new trades. */
+export const RulesNotice = ({ change }: { change: Pilot["latestChange"] }) => change && (
+  <p role="status" className="mb-6 rounded-md bg-sea-wash px-4 py-3 text-sm text-sea-deep"><strong className="font-semibold">Rules updated {ist(change.at)} by the investment head (version {change.version}).</strong> {change.summary}</p>
+);

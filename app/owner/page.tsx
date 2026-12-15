@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AsOf, BrokerNotice, Card, Checks, Stat } from "../../components/ui";
+import { AsOf, BrokerNotice, Card, Checks, Stat, RulesNotice } from "../../components/ui";
 import { getPilot, START, TARGET_TRADES, type TradeRow } from "../../lib/dashboard/data";
 import { EXIT_LABEL, pct, signedUsd, tone, usd } from "../../lib/dashboard/format";
 import { bestAndWorst, gapText, ownerSummary } from "../../lib/dashboard/words";
@@ -26,7 +26,7 @@ export default async function Owner() {
   const failed = p.checks.filter((c) => c.ok === false).length, unknown = p.checks.filter((c) => c.ok === null).length;
   return (
     <>
-      <BrokerNotice p={p} />
+      <BrokerNotice p={p} /><RulesNotice change={p.latestChange} />
       <h1 className="display text-4xl font-semibold">Owner summary for Mr Anand</h1>
       <AsOf p={p} />
       <p className="mt-10 text-sm text-muted">Portfolio value</p>
