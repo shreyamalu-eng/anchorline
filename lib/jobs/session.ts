@@ -21,6 +21,8 @@ export async function intraday(s: RunState): Promise<void> {
   await trimOversized(s, s.conditions, exitContext(calendar));
   // Loaded after the sales, so sizing uses the cash and positions that resulted.
   await findTrades(s, await loadContext(s, s.slot === 1 ? "intraday1" : "intraday2"), { windowHours: 3, minMovePct: 0 });
+  // Only feeds the dashboard's chart, so a failure here must not fail a run that has already traded.
+  await snapshot(s).catch(() => s.notes.push("The mid-session portfolio figure could not be saved."));
 }
 
 /** Last hour: sell what has reached its limit. On the final day, sell everything and prove the account is empty. */

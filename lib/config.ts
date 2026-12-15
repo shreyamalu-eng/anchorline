@@ -57,5 +57,15 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
   throw new Error(`Invalid configuration:\n${lines.join("\n")}`);
 }
 
+/**
+ * The public dashboard only reads, so its server is never given the mail or AI keys. These stand in for them, and
+ * DRY_RUN is forced on, which makes every buy and sell function refuse to run there.
+ */
+const DASHBOARD_STAND_INS = {
+  GEMINI_API_KEY: "not-on-dashboard", GEMINI_MODEL: "not-on-dashboard", GEMINI_PRICE_IN_PER_M: "1", GEMINI_PRICE_OUT_PER_M: "1",
+  GMAIL_ADDRESS: "not-on-dashboard@example.com", GMAIL_APP_PASSWORD: "x".repeat(16), SEC_USER_AGENT: "not-on-dashboard", DRY_RUN: "true",
+};
+
 let cached: Config | undefined;
-export const getConfig = (): Config => (cached ??= parseConfig(process.env));
+export const getConfig = (): Config =>
+  (cached ??= parseConfig(process.env.DASHBOARD_ONLY === "true" ? { ...process.env, ...DASHBOARD_STAND_INS } : process.env));

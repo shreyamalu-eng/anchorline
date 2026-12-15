@@ -1,1 +1,44 @@
 @import "tailwindcss";
+
+/* Every colour, size and radius on the site comes from here. */
+@theme {
+  --font-sans: var(--font-inter), "Segoe UI", Arial, sans-serif;
+  --color-ground: #f1f5f8;
+  --color-surface: #ffffff;
+  --color-ink: #14273a;
+  --color-muted: #4d6074;
+  --color-line: #d7e0e8;
+  --color-hull: #0f2c40;
+  --color-sea: #0078a3;
+  --color-sea-deep: #07506e;
+  --color-sea-wash: #e4f1f7;
+  --color-market: #b7791f;
+  --color-gain: #14713f;
+  --color-loss: #b42a2a;
+  --color-loss-wash: #fdecec;
+  --color-caution: #744a00;
+  --color-caution-wash: #fff3d9;
+  --radius-card: 10px;
+}
+
+@layer base {
+  html { font-variant-numeric: tabular-nums; -webkit-text-size-adjust: 100%; }
+  body { background: var(--color-ground); color: var(--color-ink); line-height: 1.5; }
+  h1, h2, h3 { text-wrap: balance; }
+  a, button, select, summary, [tabindex] { outline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--color-sea); border-radius: 4px; }
+  .on-hull :focus-visible { outline-color: #ffffff; }
+  button, select, summary { cursor: pointer; }
+  dialog::backdrop { background: rgb(15 44 64 / 0.45); }
+}
+
+@layer components {
+  .link { color: var(--color-sea-deep); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .link:hover { text-decoration-thickness: 2px; }
+  .card { background: var(--color-surface); border-radius: var(--radius-card); border: 1px solid var(--color-line); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: rise 160ms ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+}
