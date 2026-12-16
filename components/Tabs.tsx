@@ -24,12 +24,13 @@ export function Tabs({ items, label }: { items: TabItem[]; label: string }) {
     buttons.current.get(next.id)?.focus();
   };
   return (
-    <div className="card min-w-0">
-      <div role="tablist" aria-label={label} onKeyDown={onKey} className="flex flex-wrap gap-x-1 border-b border-line px-3 pt-2 sm:px-4">
+    <div className="card rise min-w-0">
+      <div role="tablist" aria-label={label} onKeyDown={onKey} className="flex gap-x-1 overflow-x-auto border-b border-line px-3 pt-1 sm:px-4">
         {items.map((t) => (
           <button key={t.id} ref={(el) => { if (el) buttons.current.set(t.id, el); }} role="tab" id={`tab-${t.id}`} aria-selected={active === t.id} aria-controls={`panel-${t.id}`} tabIndex={active === t.id ? 0 : -1} onClick={() => choose(t.id)}
-            className={`min-h-11 whitespace-nowrap border-b-2 px-3 text-sm font-medium -outline-offset-2 ${active === t.id ? "border-sea text-ink" : "border-transparent text-muted hover:text-ink"}`}>
-            {t.label}{t.count !== undefined && <span className="ml-1.5 text-xs text-muted">{t.count}</span>}
+            className={`relative min-h-12 shrink-0 whitespace-nowrap px-3 text-sm font-medium -outline-offset-2 transition-colors ${active === t.id ? "text-ink" : "text-muted hover:text-ink"}`}>
+            {t.label}{t.count !== undefined && <span className={`ml-1.5 rounded-full px-1.5 py-px text-[11px] font-semibold ${active === t.id ? "bg-signal text-ink" : "bg-ground text-muted"}`}>{t.count}</span>}
+            <span aria-hidden className={`absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-ink transition-transform duration-200 ${active === t.id ? "scale-x-100" : "scale-x-0"}`} />
           </button>
         ))}
       </div>

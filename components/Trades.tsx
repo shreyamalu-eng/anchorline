@@ -33,8 +33,8 @@ export function Trades({ trades }: { trades: ShownTrade[] }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const head = (key: SortKey, label: string, right = false) => (
-    <th scope="col" aria-sort={sort.key === key ? (sort.down ? "descending" : "ascending") : "none"} className={`px-3 py-2 font-medium ${right ? "text-right" : "text-left"}`}>
-      <button onClick={() => setSort((s) => ({ key, down: s.key === key ? !s.down : key !== "ticker" }))} className="min-h-6 hover:text-ink">{label} <span aria-hidden>{sort.key === key ? (sort.down ? "↓" : "↑") : "↕"}</span></button>
+    <th scope="col" aria-sort={sort.key === key ? (sort.down ? "descending" : "ascending") : "none"} className={`bg-raised px-3 py-2 text-xs font-medium first:rounded-l-md last:rounded-r-md ${right ? "text-right" : "text-left"}`}>
+      <button onClick={() => setSort((s) => ({ key, down: s.key === key ? !s.down : key !== "ticker" }))} className="inline-flex min-h-6 items-center gap-1 hover:text-ink">{label} <span aria-hidden className={sort.key === key ? "text-ink" : "text-faint"}>{sort.key === key ? (sort.down ? "↓" : "↑") : "↕"}</span></button>
     </th>
   );
   const Result = ({ t }: { t: ShownTrade }) => {
@@ -43,25 +43,25 @@ export function Trades({ trades }: { trades: ShownTrade[] }) {
   };
   return (
     <>
-      <div role="group" aria-label="Show trades" className="mb-4 flex gap-2">
+      <div role="group" aria-label="Show trades" className="segment mb-4">
         {(["all", "open", "closed"] as const).map((k) => (
-          <button key={k} aria-pressed={show === k} onClick={() => setShow(k)} className={`min-h-9 rounded-md border px-3 text-sm font-medium ${show === k ? "border-sea bg-sea-wash text-sea-deep" : "border-line hover:border-muted"}`}>{k === "all" ? "All trades" : k === "open" ? "Open" : "Closed"}</button>
+          <button key={k} aria-pressed={show === k} onClick={() => setShow(k)}>{k === "all" ? "All trades" : k === "open" ? "Open" : "Closed"}</button>
         ))}
       </div>
       {rows.length === 0 && <p className="text-sm text-muted">No {show} trades.</p>}
       {rows.length > 0 && <div className="hidden md:block">
-        <table className="w-full text-sm">
-          <thead className="border-b border-line text-muted"><tr>
+        <table className="w-full text-[13px]">
+          <thead className="text-muted"><tr>
             {head("ticker", "Stock")}{head("entryAt", "Bought")}{head("positionPct", "Size", true)}<th scope="col" className="px-3 py-2 text-right font-medium">Price in, out</th>{head("result", "Result", true)}<th scope="col" className="px-3 py-2 text-left font-medium">News</th>{head("score", "Score", true)}
           </tr></thead>
           <tbody>{rows.map((t) => (
-            <tr key={t.id} className="border-b border-line/70 align-top hover:bg-ground">
-              <td className="px-3 py-3"><button onClick={() => open(t)} className="link font-semibold">{t.ticker}</button><div className="text-xs text-muted">{STATUS[t.status]}</div></td>
+            <tr key={t.id} onClick={() => open(t)} className="cursor-pointer border-b border-line align-top transition-colors hover:bg-raised">
+              <td className="px-3 py-3"><button onClick={(e) => { e.stopPropagation(); open(t); }} className="ticker rounded text-ink hover:underline">{t.ticker}</button><div className="text-xs text-muted">{STATUS[t.status]}</div></td>
               <td className="px-3 py-3">{t.entryAt ? ist(t.entryAt) : longDate(t.entryDate)}<div className="text-xs text-muted">{t.exitAt ? `Sold ${ist(t.exitAt)}` : `Sell by ${longDate(t.holdUntil)}`}</div></td>
               <td className="px-3 py-3 text-right">{t.positionPct.toFixed(1)}%<div className="text-xs text-muted">{t.qty} shares</div></td>
               <td className="px-3 py-3 text-right">{t.entryPrice ? usd(t.entryPrice) : "n/a"}<div className="text-xs text-muted">{t.exitPrice ? usd(t.exitPrice) : t.nowPrice ? `now ${usd(t.nowPrice)}` : ""}</div></td>
               <td className="px-3 py-3 text-right"><Result t={t} /><div className="text-xs text-muted">{t.exitReason ? EXIT_LABEL[t.exitReason] : ""}</div></td>
-              <td className="max-w-56 px-3 py-3">{eventName(t.eventType)}<div className="truncate text-xs"><a href={t.url} target="_blank" rel="noopener noreferrer" className="link">{t.source}<span className="sr-only"> about {t.ticker}, opens in a new tab</span></a></div></td>
+              <td className="max-w-56 px-3 py-3">{eventName(t.eventType)}<div className="truncate text-xs"><a href={t.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="link">{t.source}<span className="sr-only"> about {t.ticker}, opens in a new tab</span></a></div></td>
               <td className="px-3 py-3 text-right">{t.score.toFixed(2)}</td>
             </tr>
           ))}</tbody>
@@ -71,13 +71,13 @@ export function Trades({ trades }: { trades: ShownTrade[] }) {
         {rows.map((t) => (
           <li key={t.id} className="py-3">
             <button onClick={() => open(t)} className="block w-full text-left">
-              <span className="flex justify-between gap-3"><span className="link font-semibold">{t.ticker}</span><span className="text-sm"><Result t={t} /></span></span>
+              <span className="flex justify-between gap-3"><span className="ticker">{t.ticker}</span><span className="text-sm"><Result t={t} /></span></span>
               <span className="mt-1 block text-sm text-muted">{STATUS[t.status]}, {t.positionPct.toFixed(1)}% of portfolio. {eventName(t.eventType)}, {t.source}.</span>
             </button>
           </li>
         ))}
       </ul>
-      <dialog ref={dialog} onClick={(e) => { if (e.target === dialog.current) dialog.current.close(); }} aria-labelledby="trade-title" className="ml-auto mr-0 h-dvh max-h-none w-full max-w-xl bg-surface text-ink">
+      <dialog ref={dialog} onClick={(e) => { if (e.target === dialog.current) dialog.current.close(); }} aria-labelledby="trade-title" className="ml-auto mr-0 h-dvh max-h-none w-full max-w-xl border-l border-line bg-surface text-ink shadow-[var(--shadow-pop)]">
         {chosen && <Detail t={chosen} onClose={() => dialog.current?.close()} />}
       </dialog>
     </>
@@ -93,11 +93,11 @@ function Detail({ t, onClose }: { t: ShownTrade; onClose: () => void }) {
   return (
     <div className="p-5 sm:p-7">
       <div className="flex items-start justify-between gap-4">
-        <div><h2 id="trade-title" className="text-2xl font-semibold tracking-tight">{t.ticker}</h2><p className="text-sm text-muted">{STATUS[t.status]}. Decided under rules version {t.version}.</p></div>
-        <button onClick={onClose} className="min-h-11 rounded-md border border-line px-4 text-sm font-medium hover:border-muted">Close</button>
+        <div><p className="eyebrow">Trade</p><h2 id="trade-title" className="ticker mt-0.5 text-3xl">{t.ticker}</h2><p className="text-sm text-muted">{STATUS[t.status]}. Decided under rules version {t.version}.</p></div>
+        <button onClick={onClose} className="btn btn-ghost">Close</button>
       </div>
       <p className="mt-5 leading-relaxed">{why}</p>
-      <div className="mt-5 rounded-md bg-ground p-4">
+      <div className="mt-5 rounded-xl border border-line bg-raised p-4">
         <p className="font-medium">{t.headline}</p>
         <p className="mt-2"><a href={t.url} target="_blank" rel="noopener noreferrer" className="link break-words">Read it on {t.source}<span className="sr-only"> (opens in a new tab)</span></a></p>
         <p className="mt-1 text-xs text-muted">{t.linkVerifiedAt ? `Link checked ${ist(t.linkVerifiedAt)}` : "Link not checked"}</p>
@@ -105,8 +105,8 @@ function Detail({ t, onClose }: { t: ShownTrade; onClose: () => void }) {
       <h3 className="mt-7 font-semibold">From news to trade</h3>
       <ol className="mt-3">
         {steps.map((s, i) => (
-          <li key={s.label} className="relative flex justify-between gap-4 border-l-2 border-sea pb-4 pl-5 text-sm last:border-transparent last:pb-0">
-            <span aria-hidden className="absolute -left-[7px] top-1 h-3 w-3 rounded-full border-2 border-surface bg-sea" />
+          <li key={s.label} className="relative flex justify-between gap-4 border-l-2 border-line pb-4 pl-5 text-sm last:border-transparent last:pb-0">
+            <span aria-hidden className="absolute -left-[7px] top-1 h-3 w-3 rounded-full border-2 border-surface bg-ink ring-2 ring-signal" />
             <span>{s.label}{i > 0 && Date.parse(s.at) >= Date.parse(steps[i - 1]!.at) && <span className="block text-xs text-muted">{minutes(steps[i - 1]!.at, s.at)} later</span>}</span><span className="text-right text-muted">{ist(s.at)}</span>
           </li>
         ))}
@@ -116,9 +116,9 @@ function Detail({ t, onClose }: { t: ShownTrade; onClose: () => void }) {
       <h3 className="mt-7 font-semibold">Orders at the broker</h3>
       <ul className="mt-2 space-y-2 text-sm">
         {t.orders.length === 0 && <li className="text-muted">No order recorded yet.</li>}
-        {t.orders.map((o) => <li key={o.id}><span className="font-medium">{{ entry: "Buy", take_profit: "Profit target", stop_loss: "Stop-loss", exit: "Sell", trim: "Trim" }[o.role] ?? o.role}</span>: {o.qty} shares, {o.status.replace(/_/g, " ")}{o.price ? ` at ${usd(o.price)}` : ""}<span className="block break-all text-xs text-muted">{o.id}</span></li>)}
+        {t.orders.map((o) => <li key={o.id}><span className="font-medium">{{ entry: "Buy", take_profit: "Profit target", stop_loss: "Stop-loss", exit: "Sell", trim: "Trim" }[o.role] ?? o.role}</span>: {o.qty} shares, {o.status.replace(/_/g, " ")}{o.price ? ` at ${usd(o.price)}` : ""}<span className="block break-all font-mono text-[11px] text-muted">{o.id}</span></li>)}
       </ul>
-      <details className="mt-7 text-sm"><summary className="w-fit py-1 text-sea-deep">Full written reason</summary><div className="mt-2 space-y-3 whitespace-pre-line break-words text-muted">{rest.map((p, i) => <p key={i}>{p}</p>)}</div></details>
+      <details className="mt-7 text-sm"><summary className="w-fit py-1 font-medium hover:underline">Full written reason</summary><div className="mt-2 space-y-3 whitespace-pre-line break-words text-muted">{rest.map((p, i) => <p key={i}>{p}</p>)}</div></details>
     </div>
   );
 }

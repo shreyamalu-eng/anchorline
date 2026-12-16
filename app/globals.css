@@ -1,52 +1,95 @@
 @import "tailwindcss";
 
-/* Every colour, size and radius on the site comes from here. */
+/*
+ * Every colour, size and radius on the site comes from here.
+ * Brokerage-console language: a quiet grey canvas, white panels with hairline borders, near-black type,
+ * one signal yellow for "you are here" and the paper badge, and green/red kept strictly for money.
+ */
 @theme {
   --font-sans: var(--font-inter), "Segoe UI", Arial, sans-serif;
-  --color-ground: #f1f5f8;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --color-ground: #f4f5f7;
   --color-surface: #ffffff;
-  --color-ink: #14273a;
-  --color-muted: #4d6074;
-  --color-line: #d7e0e8;
-  --color-hull: #0f2c40;
-  --color-sea: #0078a3;
-  --color-sea-deep: #07506e;
-  --color-sea-wash: #e4f1f7;
-  /* On the dark field only. */
-  --color-sea-light: #5fc0e4;
-  --color-gain-light: #7fdcaa;
-  --color-loss-light: #ffa79e;
-  --color-market: #b7791f;
-  --color-gain: #14713f;
-  --color-loss: #b42a2a;
-  --color-loss-wash: #fdecec;
-  --color-caution: #744a00;
+  --color-raised: #fafbfc;
+  --color-ink: #0f1115;
+  --color-muted: #5e6470;
+  --color-faint: #8b919c;
+  --color-line: #e5e7eb;
+  --color-line-strong: #d3d6dc;
+
+  /* Signal yellow: active navigation, the paper badge, focus, the chosen range. Never used for money. */
+  --color-signal: #ffd23f;
+  --color-signal-wash: #fff6d6;
+  --color-signal-deep: #6b5200;
+
+  /* Kept names, new values, so older class names keep working. */
+  --color-hull: #0f1115;
+  --color-sea: #0f1115;
+  --color-sea-deep: #0f1115;
+  --color-sea-wash: #f1f2f4;
+  --color-sea-light: #ffd23f;
+  --color-gain-light: #4cc38a;
+  --color-loss-light: #f08a80;
+  --color-market: #8b919c;
+
+  --color-gain: #0a8a4e;
+  --color-gain-wash: #e7f6ee;
+  --color-loss: #cf3a2f;
+  --color-loss-wash: #fdeceb;
+  --color-caution: #7a4b00;
   --color-caution-wash: #fff3d9;
-  --radius-card: 10px;
+
+  --radius-card: 12px;
+  --shadow-pop: 0 1px 2px rgb(15 17 21 / 0.06), 0 8px 24px rgb(15 17 21 / 0.10);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @layer base {
   html { font-variant-numeric: tabular-nums; -webkit-text-size-adjust: 100%; }
-  body { background: var(--color-ground); color: var(--color-ink); line-height: 1.5; }
+  body { background: var(--color-ground); color: var(--color-ink); line-height: 1.5; -webkit-font-smoothing: antialiased; }
   h1, h2, h3 { text-wrap: balance; }
-  a, button, select, summary, [tabindex] { outline-offset: 3px; }
-  :focus-visible { outline: 2px solid var(--color-sea); border-radius: 4px; }
-  .on-hull :focus-visible { outline-color: #ffffff; }
+  a, button, select, summary, [tabindex] { outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--color-ink); box-shadow: 0 0 0 4px var(--color-signal); border-radius: 6px; }
   button, select, summary { cursor: pointer; }
-  dialog::backdrop { background: rgb(15 44 64 / 0.45); }
+  dialog::backdrop { background: rgb(15 17 21 / 0.4); backdrop-filter: blur(2px); }
+  ::selection { background: var(--color-signal); color: var(--color-ink); }
 }
 
 @layer components {
-  /* Inter's own display cut, for the large sizes. */
-  .display { font-variation-settings: "opsz" 32; letter-spacing: -0.028em; line-height: 1.02; font-variant-numeric: normal; }
-  .link { color: var(--color-sea-deep); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  .link:hover { text-decoration-thickness: 2px; }
+  .display { letter-spacing: -0.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .eyebrow { font-size: 0.75rem; font-weight: 500; color: var(--color-muted); letter-spacing: 0.01em; }
+  .link { color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-line-strong); text-underline-offset: 3px; text-decoration-thickness: 1px; transition: text-decoration-color 120ms; }
+  .link:hover { text-decoration-color: var(--color-ink); }
   .card { background: var(--color-surface); border-radius: var(--radius-card); border: 1px solid var(--color-line); }
+  .ticker { font-family: var(--font-mono); font-weight: 600; letter-spacing: -0.01em; }
+  .chip { display: inline-flex; align-items: center; gap: 0.25rem; border-radius: 999px; padding: 0.125rem 0.5rem; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .btn { display: inline-flex; min-height: 2.5rem; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 8px; padding: 0 1rem; font-size: 0.875rem; font-weight: 600; transition: background-color 120ms, border-color 120ms, transform 80ms; }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--color-signal); color: var(--color-ink); }
+  .btn-primary:hover { background: #f5c518; }
+  .btn-ghost { border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-ink); }
+  .btn-ghost:hover { border-color: var(--color-line-strong); background: var(--color-raised); }
+  /* A segmented control, the way brokerage charts pick their range. */
+  .segment { display: inline-flex; gap: 2px; border-radius: 8px; background: var(--color-ground); padding: 3px; }
+  .segment > button { min-height: 2rem; min-width: 2.75rem; border-radius: 6px; padding: 0 0.625rem; font-size: 0.8125rem; font-weight: 600; color: var(--color-muted); transition: background-color 150ms, color 150ms, box-shadow 150ms; }
+  .segment > button:hover { color: var(--color-ink); }
+  .segment > button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-ink); box-shadow: 0 1px 2px rgb(15 17 21 / 0.08), 0 0 0 1px var(--color-line); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  dialog[open] { animation: rise 160ms ease-out; }
+  dialog[open] { animation: slide-in 240ms var(--ease-out); }
+  dialog[open]::backdrop { animation: fade 240ms ease-out; }
   .week-line { animation: run-out 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; transform-origin: left; }
+  .rise { animation: rise 360ms var(--ease-out) both; }
+  .rise-2 { animation-delay: 60ms; }
+  .rise-3 { animation-delay: 120ms; }
+  .rise-4 { animation-delay: 180ms; }
+  .live-dot::after { content: ""; position: absolute; inset: 0; border-radius: 999px; background: inherit; animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite; }
+  .chart-in { animation: fade 500ms ease-out both; }
   @keyframes run-out { from { transform: scaleX(0); } }
-  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes slide-in { from { opacity: 0.4; transform: translateX(32px); } }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
 }

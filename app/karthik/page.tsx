@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { CostChart, ReturnChart } from "../../components/charts";
+import { CostChart, Performance } from "../../components/charts";
 import { Table } from "../../components/Table";
 import { Tabs } from "../../components/Tabs";
 import { Trades } from "../../components/Trades";
-import { AsOf, BrokerNotice, Card, Checks, Empty, Stat, Tag, RulesNotice } from "../../components/ui";
+import { BrokerNotice, Card, Change, Checks, Empty, PageHeader, Stat, Tag, RulesNotice } from "../../components/ui";
 import { getPilot, TARGET_TRADES, type IdeaRow, type Pilot, type TrustRow } from "../../lib/dashboard/data";
 import { eventName, pct, signedUsd, tone, usd } from "../../lib/dashboard/format";
 import { gapText, ruleLines } from "../../lib/dashboard/words";
@@ -17,7 +17,7 @@ const nextText = (p: Pilot) => (p.next ? `The next run is around ${ist(p.next.at
 function Ideas({ rows }: { rows: IdeaRow[] }) {
   return <Table label="News considered" columns={[{ label: "When" }, { label: "Stock" }, { label: "News", wide: true }, { label: "Score", right: true }, { label: "Decision", wide: true }]}
     rows={rows.map((k) => ({ key: k.id, cells: [
-      ist(k.at), <strong key="t">{k.ticker}</strong>,
+      ist(k.at), <span key="t" className="ticker">{k.ticker}</span>,
       <a key="u" href={k.url} target="_blank" rel="noopener noreferrer" className="link">{k.headline}<span className="sr-only"> (opens in a new tab)</span></a>,
       k.score.toFixed(2),
       <span key="d">{k.decision === "traded" ? <Tag tone="sea">Bought</Tag> : k.decision === "failed" ? <Tag tone="caution">Order failed</Tag> : <Tag>Skipped</Tag>} <span className="text-muted">{k.why}</span></span>,
@@ -33,7 +33,7 @@ function Trust({ title, rows, name }: { title: string; rows: TrustRow[]; name: (
           {rows.map((r) => (
             <li key={r.key}>
               <div className="flex justify-between gap-3"><span>{name(r.key)} <span className="text-muted">({r.trades} {r.trades === 1 ? "trade" : "trades"})</span></span><strong>{r.trust.toFixed(2)}</strong></div>
-              <div aria-hidden className="relative mt-1 h-2 rounded-full bg-line/60"><div className="h-2 rounded-full bg-sea" style={{ width: `${r.trust * 100}%` }} /><div className="absolute -top-1 left-1/2 h-4 w-0.5 bg-ink" /></div>
+              <div aria-hidden className="relative mt-1.5 h-1.5 rounded-full bg-ground"><div className="h-1.5 rounded-full bg-ink" style={{ width: `${r.trust * 100}%` }} /><div className="absolute -top-1 left-1/2 h-3.5 w-[3px] -translate-x-1/2 rounded-full bg-signal ring-2 ring-surface" /></div>
             </li>
           ))}
         </ul>
@@ -60,11 +60,18 @@ export default async function Karthik() {
   return (
     <>
       <BrokerNotice p={p} /><RulesNotice change={p.latestChange} />
-      <h1 className="display text-4xl font-semibold">Investment head</h1>
-      <AsOf p={p} />
-      {p.killSwitch && <p role="status" className="mt-5 rounded-md bg-caution-wash px-4 py-3 text-sm font-medium text-caution">The emergency stop is on. No new stocks will be bought; current holdings are still sold on time.</p>}
+      <PageHeader p={p} title="Investment head" sub="For Karthik: every trade, its reason, the rules and the cost of running the system." />
+      {p.killSwitch && <p role="status" className="mb-5 rounded-xl border border-caution/20 bg-caution-wash px-4 py-3 text-sm font-medium text-caution">The emergency stop is on. No new stocks will be bought; current holdings are still sold on time.</p>}
 
-      <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-7 md:grid-cols-4">
+
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <Performance eyebrow="Return since the pilot began" value={pct(p.totalReturnPct)} unit="%" mainName="Pilot" spyName="S&P 500 (SPY)" label="Return of the pilot and of the S&P 500 since the pilot began"
+          rows={p.points.map((x) => ({ at: x.at, main: x.pilot, spy: x.spy }))}
+          pills={<><Change value={p.dayPnl}>{p.dayPnl === null ? "Today n/a" : `${signedUsd(p.dayPnl)} today`}</Change><span className="text-muted">{gapText(p)} against the S&P 500. Both start at zero.</span></>} />
+        <Card title="Inside the rules?" note="From the broker's own figures. The yellow tick is the limit." className="rise rise-2"><Checks checks={p.checks} /></Card>
+      </div>
+
+      <dl className="rise rise-2 mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Portfolio value" value={usd(p.equity)} help={p.dayPnl === null ? "Last saved figure" : `${signedUsd(p.dayPnl)} since the last close`} />
         <Stat label="Total return" value={pct(p.totalReturnPct)} help="From $100,000.00" className={tone(p.totalReturnPct)} />
         <Stat label="Against the S&P 500" value={gapText(p)} help={`S&P 500 (SPY) ${pct(p.spyReturnPct)}`} className={p.spyReturnPct === null ? "text-ink" : tone(p.totalReturnPct - p.spyReturnPct)} />
@@ -75,15 +82,10 @@ export default async function Karthik() {
         <Stat label="AI cost today" value={usd(p.costTodayUsd)} help={`₹${(p.costTodayUsd * p.usdInr).toFixed(2)} at ₹${p.usdInr} to $1`} />
       </dl>
 
-      <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
-        <Card title="Return since the pilot began" note={`S&P 500 measured from the last close before ${new Date(p.pilotStart).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}. Both start at zero.`}><ReturnChart points={p.points} /></Card>
-        <Card title="Inside the rules?" note="Measured from the broker's own figures. The black tick is the limit."><Checks checks={p.checks} /></Card>
-      </div>
-
-      <div className="mt-6">
+      <div className="mt-5">
         <Tabs label="Pilot records" items={[
           { id: "trades", label: "Trades", count: trades.length, panel: trades.length ? <><p className="mb-4 text-sm text-muted">Choose a stock to see why it was bought, how it scored and its order numbers.</p><Trades trades={trades} /></> : <Empty title="No trades yet">{nextText(p)} A trade appears here once verified news passes every rule.</Empty> },
-          { id: "considered", label: "Considered", count: p.ideas.length, panel: p.ideas.length ? <><Ideas rows={p.ideas.slice(0, recent)} />{p.ideas.length > recent && <details className="mt-4 text-sm"><summary className="w-fit py-1 text-sea-deep">Show {p.ideas.length - recent} older items</summary><Ideas rows={p.ideas.slice(recent)} /></details>}</> : <Empty title="Nothing considered yet">{nextText(p)} Every piece of good news the system weighs is listed here, with the reason it was bought or skipped.</Empty> },
+          { id: "considered", label: "Considered", count: p.ideas.length, panel: p.ideas.length ? <><Ideas rows={p.ideas.slice(0, recent)} />{p.ideas.length > recent && <details className="mt-4 text-sm"><summary className="w-fit py-1 font-medium hover:underline">Show {p.ideas.length - recent} older items</summary><Ideas rows={p.ideas.slice(recent)} /></details>}</> : <Empty title="Nothing considered yet">{nextText(p)} Every piece of good news the system weighs is listed here, with the reason it was bought or skipped.</Empty> },
           { id: "trust", label: "Trust", panel: <>
             <p className="max-w-prose text-sm text-muted">Every source and kind of news starts at 0.50. When a trade beats the S&P 500 its trust goes up, and when it lags its trust goes down. Higher trust means a higher score next time.</p>
             <div className="mt-6 grid gap-8 md:grid-cols-2"><Trust title="News sources" rows={p.sources} name={(k) => k} /><Trust title="Kinds of news" rows={p.events} name={eventName} /></div>
@@ -110,10 +112,10 @@ export default async function Karthik() {
           </> : <Empty title="No AI cost yet">Cost appears after the first run reads the news.</Empty> },
           { id: "runs", label: "Runs", panel: <>
             <h3 className="font-semibold">Last successful run of each job</h3>
-            <ul className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">{p.health.map((h) => <li key={h.job} className="flex items-start justify-between gap-3 rounded-md bg-ground p-3"><span><span className="font-medium">{h.label}</span><span className="block text-muted">{h.lastOk ? ist(h.lastOk) : "Not run yet"}</span></span>{h.state === "ok" ? <Tag tone="sea">✓ On time</Tag> : h.state === "late" ? <Tag tone="caution">! Overdue</Tag> : <Tag>Waiting</Tag>}</li>)}</ul>
+            <ul className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">{p.health.map((h) => <li key={h.job} className="flex items-start justify-between gap-3 rounded-xl border border-line bg-raised p-3"><span><span className="font-medium">{h.label}</span><span className="block text-muted">{h.lastOk ? ist(h.lastOk) : "Not run yet"}</span></span>{h.state === "ok" ? <Tag tone="sea">✓ On time</Tag> : h.state === "late" ? <Tag tone="caution">! Overdue</Tag> : <Tag>Waiting</Tag>}</li>)}</ul>
             <h3 className="mb-2 mt-8 font-semibold">Live runs</h3>
             {live.length ? runTable(live, "Live runs") : <p className="text-sm text-muted">None yet. {nextText(p)}</p>}
-            {practice.length > 0 && <details className="mt-6 text-sm"><summary className="w-fit py-1 text-sea-deep">Show {practice.length} practice runs (no orders placed)</summary><div className="mt-2">{runTable(practice, "Practice runs")}</div></details>}
+            {practice.length > 0 && <details className="mt-6 text-sm"><summary className="w-fit py-1 font-medium hover:underline">Show {practice.length} practice runs (no orders placed)</summary><div className="mt-2">{runTable(practice, "Practice runs")}</div></details>}
           </> },
         ]} />
       </div>
