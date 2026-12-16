@@ -274,7 +274,7 @@ On your own computer:
 - Two AI readings reduce labelling mistakes but do not remove them.
 
 **Running**
-- GitHub's timers are often late and sometimes do not fire. On the first live evening, two did not, and the backup timer did its job. The `inbox` job has no backup.
+- GitHub's timers are often late and may not fire at all. Up to the morning of 16 December they had not started a single run here: the backup timer or the operator started every one. The `inbox` job is the only one without a backup timer.
 - The kill switch stops new buying. It does not sell what is already held.
 
 **Differences from the original brief**

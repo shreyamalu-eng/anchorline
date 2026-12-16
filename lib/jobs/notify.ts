@@ -56,7 +56,8 @@ export async function sendAlerts(s: RunState, error: string | null): Promise<voi
     const lines = ["The pilot could not complete a sale by itself.", ...s.urgent, "Everything else continues as normal."];
     await sendAndLog(s.runId, "manual_action", { to: c.REPORT_TO, subject: "Anchorline pilot — manual action needed", text: lines.join("\n\n"), html: paragraph(lines) });
   }
-  if (error || s.urgent.length > 0) {
+  // An email nobody answered is invisible otherwise: the run itself still counts as a success.
+  if (error || s.urgent.length > 0 || s.errors.some((e) => e.startsWith("inbox:"))) {
     const lines = [`Job: ${s.job} (${s.today})`, `Run: ${s.runId}`, `Error: ${error ?? s.errors.join("; ")}`];
     await sendAndLog(s.runId, "operator_alert", { to: c.GMAIL_ADDRESS, subject: `Anchorline pilot — ${s.job} run failed`, text: lines.join("\n"), html: paragraph(lines) });
   }
