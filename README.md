@@ -8,13 +8,13 @@ A paper-trading system that runs on its own for one week (14 to 18 December 2026
 4. It emails a report before the US market opens, answers emails about the pilot, and lets the investment head change the rules by email.
 5. It adjusts how much it trusts each news source, using the results of its own closed trades.
 
-**Live dashboard: https://anchorline-pilot-lake.vercel.app** (no sign-in needed)
+**Live dashboard: https://anchorline-pilot-shreya-malu-4818.vercel.app** (no sign-in needed)
 
 | View | For | Question it answers |
 |---|---|---|
-| [/karthik](https://anchorline-pilot-lake.vercel.app/karthik) | Investment head | Is it working, and is it inside the rules? |
-| [/family](https://anchorline-pilot-lake.vercel.app/family) | The 14 families | What is my family's money doing? |
-| [/owner](https://anchorline-pilot-lake.vercel.app/owner) | Mr Anand | Are we up, and is it safe? |
+| [/karthik](https://anchorline-pilot-shreya-malu-4818.vercel.app/karthik) | Investment head | Is it working, and is it inside the rules? |
+| [/family](https://anchorline-pilot-shreya-malu-4818.vercel.app/family) | The 14 families | What is my family's money doing? |
+| [/owner](https://anchorline-pilot-shreya-malu-4818.vercel.app/owner) | Mr Anand | Are we up, and is it safe? |
 
 Prices are real. The money is not. Family shares are illustrative, because no allocation data was supplied.
 
