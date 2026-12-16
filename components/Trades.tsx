@@ -33,7 +33,7 @@ export function Trades({ trades }: { trades: ShownTrade[] }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const head = (key: SortKey, label: string, right = false) => (
-    <th scope="col" aria-sort={sort.key === key ? (sort.down ? "descending" : "ascending") : "none"} className={`bg-raised px-3 py-2 text-xs font-medium first:rounded-l-md last:rounded-r-md ${right ? "text-right" : "text-left"}`}>
+    <th scope="col" aria-sort={sort.key === key ? (sort.down ? "descending" : "ascending") : "none"} className={`px-3 py-2 text-xs font-medium ${right ? "text-right" : "text-left"}`}>
       <button onClick={() => setSort((s) => ({ key, down: s.key === key ? !s.down : key !== "ticker" }))} className="inline-flex min-h-6 items-center gap-1 hover:text-ink">{label} <span aria-hidden className={sort.key === key ? "text-ink" : "text-faint"}>{sort.key === key ? (sort.down ? "↓" : "↑") : "↕"}</span></button>
     </th>
   );
@@ -51,8 +51,8 @@ export function Trades({ trades }: { trades: ShownTrade[] }) {
       {rows.length === 0 && <p className="text-sm text-muted">No {show} trades.</p>}
       {rows.length > 0 && <div className="hidden md:block">
         <table className="w-full text-[13px]">
-          <thead className="text-muted"><tr>
-            {head("ticker", "Stock")}{head("entryAt", "Bought")}{head("positionPct", "Size", true)}<th scope="col" className="px-3 py-2 text-right font-medium">Price in, out</th>{head("result", "Result", true)}<th scope="col" className="px-3 py-2 text-left font-medium">News</th>{head("score", "Score", true)}
+          <thead className="bg-raised text-muted"><tr>
+            {head("ticker", "Stock")}{head("entryAt", "Bought")}{head("positionPct", "Size", true)}<th scope="col" className="px-3 py-2 text-right text-xs font-medium">Price in, out</th>{head("result", "Result", true)}<th scope="col" className="px-3 py-2 text-left text-xs font-medium">News</th>{head("score", "Score", true)}
           </tr></thead>
           <tbody>{rows.map((t) => (
             <tr key={t.id} onClick={() => open(t)} className="cursor-pointer border-b border-line align-top transition-colors hover:bg-raised">

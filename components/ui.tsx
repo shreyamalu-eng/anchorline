@@ -79,7 +79,7 @@ export function Checks({ checks }: { checks: Check[] }) {
         <li key={c.key} className="py-3.5 first:pt-0 last:pb-0">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-sm font-medium">{c.label}{c.gauge && <span className="font-semibold">: {c.gauge.unit === "%" ? c.gauge.value.toFixed(1) : c.gauge.value}{c.gauge.unit}</span>}</p>
+              <p className="text-sm font-medium">{c.label}{c.gauge && <span className="font-semibold">: {c.gauge.unit === "%" ? c.gauge.value.toFixed(1) : c.gauge.value}{c.gauge.unit === " days" && c.gauge.value === 1 ? " day" : c.gauge.unit}</span>}</p>
               <p className="text-xs text-muted">{c.detail}</p>
             </div>
             <Outcome ok={c.ok} />
@@ -111,7 +111,7 @@ export const AsOf = ({ p }: { p: Pilot }) => (
       <span aria-hidden className={`live-dot relative h-2 w-2 rounded-full ${p.brokerOk ? "bg-gain" : "bg-caution"}`} />
       {p.brokerOk ? "Live from the broker" : "Last saved figures"} · {ist(p.loadedAt)}
     </span>
-    <span aria-hidden className="text-faint">|</span>
+    <span aria-hidden className="hidden text-faint sm:inline">|</span>
     <span>{p.next ? `Next: ${p.next.label.toLowerCase()}, around ${ist(p.next.at)}` : "The pilot has finished"}</span>
   </p>
 );

@@ -45,6 +45,8 @@ export function AreaLines({ rows, unit, label, mainName, spyName, height = "h-64
   const first = rows[0]?.main ?? 0, last = rows.at(-1)?.main ?? 0;
   const colour = Math.abs(last - first) < (unit === "%" ? 0.005 : 0.005) ? FLAT : last > first ? GAIN : LOSS;
   const oneDay = rows.length > 1 && rows.at(-1)!.at - rows[0]!.at < 36 * 3_600_000;
+  // One tick per day (the first reading of each IST day), so a day is never labelled twice.
+  const days = oneDay ? undefined : [...new Map(rows.map((r) => [dayLabel(r.at), r.at])).values()];
   return (
     <figure className="chart-in">
       <div role="img" aria-label={label} className={height}>
@@ -57,7 +59,7 @@ export function AreaLines({ rows, unit, label, mainName, spyName, height = "h-64
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} stroke={GRID} />
-            <XAxis {...axis} dataKey="at" type="number" scale="time" domain={["dataMin", "dataMax"]} tickFormatter={oneDay ? timeLabel : dayLabel} minTickGap={40} />
+            <XAxis {...axis} dataKey="at" type="number" scale="time" domain={["dataMin", "dataMax"]} ticks={days} tickFormatter={oneDay ? timeLabel : dayLabel} minTickGap={32} />
             <YAxis {...axis} orientation="right" width={unit === "%" ? 52 : 72} domain={[ticks[0]!, ticks.at(-1)!]} ticks={ticks} interval={0} tickFormatter={(n: number) => (unit === "%" ? pct(n, 1) : usd(n, 0))} />
             {unit === "%" && <ReferenceLine y={0} stroke="#d3d6dc" strokeDasharray="3 3" />}
             <Tooltip cursor={{ stroke: INK, strokeWidth: 1, strokeDasharray: "3 3" }} content={<Tip unit={unit} mainName={mainName} spyName={spyName} />} />

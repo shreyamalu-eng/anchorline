@@ -6,9 +6,9 @@ export interface Column { label: string; right?: boolean; wide?: boolean }
 export function Table({ label, columns, rows }: { label: string; columns: Column[]; rows: { key: string | number; cells: ReactNode[] }[] }) {
   return (
     <table role="table" aria-label={label} className="block w-full text-[13px] md:table">
-      <thead role="rowgroup" className="sr-only md:not-sr-only md:table-header-group">
+      <thead role="rowgroup" className="sr-only md:not-sr-only md:table-header-group md:bg-raised">
         <tr role="row" className="md:border-b md:border-line">
-          {columns.map((c) => <th key={c.label} role="columnheader" scope="col" className={`bg-raised px-3 py-2 text-xs font-medium text-muted first:rounded-l-md last:rounded-r-md ${c.right ? "text-right" : "text-left"}`}>{c.label}</th>)}
+          {columns.map((c) => <th key={c.label} role="columnheader" scope="col" className={`px-3 py-2 text-xs font-medium text-muted ${c.right ? "text-right" : "text-left"}`}>{c.label}</th>)}
         </tr>
       </thead>
       <tbody role="rowgroup" className="block md:table-row-group">

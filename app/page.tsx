@@ -18,7 +18,7 @@ export default async function Home() {
   const dayPct = p.dayPnl === null ? null : (p.dayPnl / (p.equity - p.dayPnl)) * 100;
   const views = [
     { href: "/karthik", title: "Investment head", who: "Karthik", text: "Every trade with its news link and reason, plus rules, emails, cost and run history.", figure: `${p.completed} of ${TARGET_TRADES} trades completed` },
-    { href: "/family", title: "Family view", who: "Each family's contact", text: "What one family's share was worth at the start, and what it is worth now.", figure: `${p.families.length} families` },
+    { href: "/family", title: "Family view", who: "each family's contact", text: "What one family's share was worth at the start, and what it is worth now.", figure: `${p.families.length} families` },
     { href: "/owner", title: "Owner summary", who: "Mr Anand", text: "The result on one page, in plain words.", figure: `${usd(p.equity, 0)}, ${pct(p.totalReturnPct)}` },
   ];
   const account: [string, string, string?][] = [
