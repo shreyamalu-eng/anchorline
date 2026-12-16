@@ -24,3 +24,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ job: st
   }
   return Response.json({ started: job }, { status: 202 });
 }
+
+/**
+ * Vercel's own timers (vercel.json) call with GET and send the same secret. They may start any time within the hour,
+ * which is fine for reading mail but not for trading, so this door opens for the inbox only.
+ */
+export async function GET(req: Request, ctx: { params: Promise<{ job: string }> }) {
+  if ((await ctx.params).job !== "inbox") return Response.json({ error: "use POST" }, { status: 405 });
+  return POST(req, ctx);
+}

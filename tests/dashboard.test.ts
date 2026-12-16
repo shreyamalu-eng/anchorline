@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { POST } from "../app/api/trigger/[job]/route";
+import { GET, POST } from "../app/api/trigger/[job]/route";
 import { DEFAULT_CONDITIONS } from "../lib/conditions";
 import { complianceChecks, maskAddress, type RunRow, type TradeRow } from "../lib/dashboard/data";
 import { pct, usd } from "../lib/dashboard/format";
@@ -58,5 +58,13 @@ describe("backup trigger", () => {
   it("refuses without the secret", async () => { const f = setUp(); expect((await call("intraday")).status).toBe(401); expect((await call("intraday", "Bearer nope")).status).toBe(401); expect(f).not.toHaveBeenCalled(); });
   it("stays shut when no secret is configured", async () => { vi.stubEnv("CRON_SECRET", ""); expect((await call("intraday", "Bearer ")).status).toBe(503); });
   it("refuses unknown jobs", async () => { const f = setUp(); expect((await call("../x", "Bearer test-secret")).status).toBe(404); expect(f).not.toHaveBeenCalled(); });
+  it("lets Vercel's timer start the inbox check and nothing else", async () => {
+    const f = setUp();
+    const get = (job: string, auth?: string) => GET(new Request("https://x.test", { headers: auth ? { authorization: auth } : {} }), { params: Promise.resolve({ job }) });
+    expect((await get("premarket", "Bearer test-secret")).status).toBe(405);
+    expect((await get("inbox")).status).toBe(401);
+    expect(f).not.toHaveBeenCalled();
+    expect((await get("inbox", "Bearer test-secret")).status).toBe(202);
+  });
   it("starts the job without force", async () => { const f = setUp(); expect((await call("intraday", "Bearer test-secret")).status).toBe(202); expect(JSON.parse(f.mock.calls[0]![1].body as string)).toEqual({ ref: "main", inputs: { job: "intraday" } }); });
 });

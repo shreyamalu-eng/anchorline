@@ -1,0 +1,45 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/trigger/inbox",
+      "schedule": "10 3 * * 1-5"
+    },
+    {
+      "path": "/api/trigger/inbox",
+      "schedule": "10 4 * * 1-5"
+    },
+    {
+      "path": "/api/trigger/inbox",
+      "schedule": "10 5 * * 1-5"
+    },
+    {
+      "path": "/api/trigger/inbox",
+      "schedule": "10 6 * * 1-5"
+    },
+    {
+      "path": "/api/trigger/inbox",
+      "schedule": "10 7 * * 1-5"
+    },
+    {
+      "path": "/api/trigger/inbox",
+      "schedule": "10 8 * * 1-5"
+    },
+    {
+      "path": "/api/trigger/inbox",
+      "schedule": "10 9 * * 1-5"
+    },
+    {
+      "path": "/api/trigger/inbox",
+      "schedule": "10 10 * * 1-5"
+    },
+    {
+      "path": "/api/trigger/inbox",
+      "schedule": "10 11 * * 1-5"
+    },
+    {
+      "path": "/api/trigger/inbox",
+      "schedule": "10 12 * * 1-5"
+    }
+  ]
+}

@@ -28,6 +28,7 @@ flowchart LR
     GH[GitHub Actions timers]
     CJ[cron-job.org backup]
     TR["/api/trigger on Vercel"]
+    VC[Vercel timer, inbox only] --> TR
     CJ --> TR --> GH
   end
   GH --> LOCK{Already run today?}
@@ -79,7 +80,7 @@ Monday to Friday, in India time. Jobs that fall after midnight belong to the US 
 | `intraday` (second) | 23:33 | 23:43 | Same again |
 | `preclose` | 01:45 | 01:55 | Sells what has reached its time limit. Sells everything on the last day |
 | `postclose` | 03:00 | 03:10 | Records final fills, updates trust, saves the day. Sends the wrap-up on the last day |
-| `inbox` | hourly, 08:50 to 17:50 | none | Answers emails during the Indian working day |
+| `inbox` | hourly, 08:50 to 17:50 | Vercel, once in each hour | Answers emails during the Indian working day |
 
 Whichever timer fires first does the work. A lock in the database (one run per job, slot and day) makes the second one exit.
 
@@ -274,7 +275,7 @@ On your own computer:
 - Two AI readings reduce labelling mistakes but do not remove them.
 
 **Running**
-- GitHub's timers are often late and may not fire at all. Up to the morning of 16 December they had not started a single run here: the backup timer or the operator started every one. The `inbox` job is the only one without a backup timer.
+- GitHub's timers are often late and may not fire at all. Up to the morning of 16 December they had not started a single run here: the backup timer or the operator started every one. Vercel's free timers can start at any minute of the hour, so they are used only for the `inbox` job.
 - The kill switch stops new buying. It does not sell what is already held.
 
 **Differences from the original brief**
