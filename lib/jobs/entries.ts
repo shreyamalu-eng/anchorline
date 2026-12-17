@@ -5,7 +5,7 @@ import { decide } from "../pipeline/decide";
 import { extract } from "../pipeline/extract";
 import { pacedMinScore } from "../pipeline/score";
 import { tradingHalted, type EntrySlot, type RiskState } from "../risk/engine";
-import { getAccount, getAccountConfig, getCalendar, getClock, getDailyBars, getOrders, getPositions, getSnapshots, type Account, type Position } from "../tools/alpaca";
+import { enforceCashOnlyAccount, getAccount, getAccountConfig, getCalendar, getClock, getDailyBars, getOrders, getPositions, getSnapshots, type Account, type Position } from "../tools/alpaca";
 import { hoursAgo } from "../time";
 import type { RunState } from "./state";
 
@@ -43,7 +43,9 @@ export async function loadContext(s: RunState, slot: EntrySlot): Promise<EntryCo
     sql`select count(*) filter (where status = 'closed')::int as completed,
           count(*) filter (where entry_date = ${s.today} and status in ('pending','open','closed'))::int as today from trades`,
   ]);
-  if (settings.max_margin_multiplier !== "1" || !settings.no_shorting) throw new Error("margin or shorting is enabled on the account");
+  // A fresh paper account allows margin and shorting. Switch both off (it only narrows what the account can do);
+  // this throws, and so stops the run, if the broker does not accept it.
+  if (settings.max_margin_multiplier !== "1" || !settings.no_shorting) await enforceCashOnlyAccount();
   s.account = { equity: account.equity, lastEquity: account.last_equity, cash: account.cash };
 
   const buys = openOrders.filter((o) => o.side === "buy");
