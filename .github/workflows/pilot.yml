@@ -52,19 +52,20 @@ jobs:
       ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
       ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
-      GEMINI_PRICE_IN_PER_M: ${{ secrets.GEMINI_PRICE_IN_PER_M }}
-      GEMINI_PRICE_OUT_PER_M: ${{ secrets.GEMINI_PRICE_OUT_PER_M }}
-      USD_INR: ${{ secrets.USD_INR }}
+      # Not secret, so set here; a repository secret of the same name overrides it.
+      GEMINI_MODEL: ${{ secrets.GEMINI_MODEL || 'gemini-3.8-flash' }}
+      GEMINI_PRICE_IN_PER_M: ${{ secrets.GEMINI_PRICE_IN_PER_M || '0.75' }}
+      GEMINI_PRICE_OUT_PER_M: ${{ secrets.GEMINI_PRICE_OUT_PER_M || '3.75' }}
+      USD_INR: ${{ secrets.USD_INR || '85' }}
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
       GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-      REPORT_TO: ${{ secrets.REPORT_TO }}
-      AUTHORIZED_SENDERS: ${{ secrets.AUTHORIZED_SENDERS }}
-      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
-      PILOT_START: ${{ secrets.PILOT_START }}
-      PILOT_END: ${{ secrets.PILOT_END }}
-      DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+      REPORT_TO: ${{ secrets.REPORT_TO || 'squad_1@pg27.mesaschool.co' }}
+      AUTHORIZED_SENDERS: ${{ secrets.AUTHORIZED_SENDERS || 'squad_1@pg27.mesaschool.co' }}
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || 'Anchorline pilot squad_1@pg27.mesaschool.co' }}
+      PILOT_START: ${{ secrets.PILOT_START || '2026-12-14' }}
+      PILOT_END: ${{ secrets.PILOT_END || '2026-12-18' }}
+      DASHBOARD_URL: ${{ secrets.DASHBOARD_URL || 'https://anchorline-pilot-shreya-malu-4818.vercel.app' }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
